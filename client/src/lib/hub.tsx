@@ -1,0 +1,278 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { api, ApiError, getToken, setToken } from "./api";
+import type {
+  GitCounts, GitDoc, GitKey, GitTargets, Item, Member, ReqItem, RequirementDoc, Settings, TaskDoc, User, VideoDoc,
+} from "./types";
+
+const POLL_MS = 10_000;
+const LIVE = "Live: everyone in the group sees the same progress.";
+
+interface Data {
+  done: Record<string, boolean>; // task and requirement ticks, keyed by the reference ids
+  vs: Record<string, number>; // video status, keyed by video id
+  git: Record<string, GitCounts>; // keyed by member slug
+  cw: number; // current course week, 0 = not set
+}
+
+export interface Hub extends Data {
+  ready: boolean;
+  members: Member[];
+  items: Item[];
+  videos: Record<string, VideoDoc[]>;
+  reqItems: ReqItem[];
+  phases: string[];
+  miles: [string, string][];
+  modelsTable: [string, string, string][];
+  GT: GitTargets;
+  sync: { live: boolean; text: string };
+  user: User | null;
+  authChecked: boolean;
+  setDone: (id: string, value: boolean) => void;
+  cycleVideo: (id: string) => void;
+  bumpGit: (slug: string, k: GitKey, d: number) => void;
+  setWeek: (n: number) => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (body: { name: string; email: string; password: string; member: string }) => Promise<void>;
+  logout: () => void;
+  reloadMembers: () => Promise<void>;
+}
+
+const Ctx = createContext<Hub | null>(null);
+export const useHub = () => {
+  const h = useContext(Ctx);
+  if (!h) throw new Error("useHub must be used inside <HubProvider>");
+  return h;
+};
+
+interface Structure {
+  members: Member[];
+  items: Item[];
+  videos: Record<string, VideoDoc[]>;
+  reqItems: ReqItem[];
+  reqKeys: Set<string>;
+  settings: Settings;
+}
+
+type Sender = () => Promise<unknown>;
+
+export function HubProvider({ children }: { children: ReactNode }) {
+  const [, rerender] = useReducer((x: number) => x + 1, 0);
+  const [structure, setStructure] = useState<Structure | null>(null);
+  const [sync, setSyncState] = useState({ live: false, text: "Connecting to team progress…" });
+  const [user, setUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  // Mutable source of truth (like the reference's globals); rerender() after changing it.
+  const data = useRef<Data>({ done: {}, vs: {}, git: {}, cw: 0 });
+  const structRef = useRef<Structure | null>(null);
+  const errorUntil = useRef(0);
+
+  const setSync = useCallback((live: boolean, text: string, sticky = false) => {
+    if (!sticky && Date.now() < errorUntil.current) return; // let an error message stay readable
+    if (sticky) errorUntil.current = Date.now() + 8000;
+    setSyncState(s => (s.live === live && s.text === text ? s : { live, text }));
+  }, []);
+
+  /* ---------- writes: optimistic, coalesced per key (as in the reference) ---------- */
+  const want = useRef(new Map<string, Sender>());
+  const inflight = useRef(new Set<string>());
+  const settledAt = useRef(new Map<string, number>());
+
+  const logoutLocal = useCallback(() => { setToken(null); setUser(null); }, []);
+
+  const write = useCallback(async (key: string) => {
+    if (inflight.current.has(key)) return;
+    inflight.current.add(key);
+    try {
+      while (want.current.has(key)) {
+        const send = want.current.get(key)!;
+        want.current.delete(key);
+        await send();
+      }
+    } catch (e) {
+      want.current.delete(key);
+      if (e instanceof ApiError && e.status === 401) {
+        logoutLocal();
+        setSync(false, "Your session has expired. Log in again to update.", true);
+      } else if (e instanceof ApiError && e.status === 403) {
+        setSync(false, e.message, true);
+      } else {
+        setSync(false, "Couldn't save that change. Check your connection and try again.", true);
+      }
+      settledAt.current.set(key, 0); // let the next poll restore the server value
+      inflight.current.delete(key);
+      return;
+    }
+    settledAt.current.set(key, Date.now());
+    inflight.current.delete(key);
+  }, [logoutLocal, setSync]);
+
+  const push = useCallback((key: string, send: Sender) => {
+    want.current.set(key, send);
+    void write(key);
+  }, [write]);
+
+  /** True if our local value for `key` is newer than what a poll started at `start` can know about. */
+  const isLocal = (key: string, start: number) =>
+    want.current.has(key) || inflight.current.has(key) || (settledAt.current.get(key) ?? 0) > start;
+
+  /* ---------- reads ---------- */
+  const applyValues = useCallback((tasks: TaskDoc[], vids: VideoDoc[], git: GitDoc[], reqs: RequirementDoc[], cw: number, start: number) => {
+    const d = data.current;
+    const done: Record<string, boolean> = {};
+    for (const t of [...tasks, ...reqs]) {
+      const k = (structRef.current?.reqKeys.has(t.key) ? "req:" : "task:") + t.key;
+      done[t.key] = isLocal(k, start) ? !!d.done[t.key] : t.done;
+    }
+    const vs: Record<string, number> = {};
+    for (const v of vids) vs[v.key] = isLocal("video:" + v.key, start) ? d.vs[v.key] ?? 0 : v.status;
+    const g: Record<string, GitCounts> = {};
+    for (const r of git) g[r.member] = isLocal("git:" + r.member, start) && d.git[r.member] ? d.git[r.member] : { fe: r.fe, be: r.be, pro: r.pro, prr: r.prr };
+    data.current = { done, vs, git: g, cw: isLocal("week", start) ? d.cw : cw };
+    rerender();
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    const start = Date.now();
+    const [members, tasks, vids, git, reqs, settings] = await Promise.all([
+      api<Member[]>("/members"), api<TaskDoc[]>("/tasks"), api<VideoDoc[]>("/videos"),
+      api<GitDoc[]>("/git"), api<RequirementDoc[]>("/requirements"), api<Settings>("/settings"),
+    ]);
+    const bySlug = new Map(members.map(m => [m.slug, m]));
+    const items: Item[] = [];
+    for (const m of members) {
+      tasks.filter(t => t.member === m.slug).sort((a, b) => a.order - b.order)
+        .forEach(t => items.push({ id: t.key, w: t.week, t: t.text, m: bySlug.get(t.member)! }));
+    }
+    const videos: Record<string, VideoDoc[]> = {};
+    for (const m of members) videos[m.slug] = vids.filter(v => v.member === m.slug).sort((a, b) => a.order - b.order);
+    const s: Structure = {
+      members, items, videos, settings,
+      reqItems: reqs.map(r => ({ id: r.key, t: r.text })),
+      reqKeys: new Set(reqs.map(r => r.key)),
+    };
+    structRef.current = s;
+    setStructure(s);
+    applyValues(tasks, vids, git, reqs, settings.currentWeek, start);
+  }, [applyValues]);
+
+  const poll = useCallback(async () => {
+    const start = Date.now();
+    const [tasks, vids, git, reqs, week] = await Promise.all([
+      api<TaskDoc[]>("/tasks"), api<VideoDoc[]>("/videos"), api<GitDoc[]>("/git"),
+      api<RequirementDoc[]>("/requirements"), api<{ value: number }>("/settings/currentWeek"),
+    ]);
+    applyValues(tasks, vids, git, reqs, week.value, start);
+  }, [applyValues]);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const slow = setTimeout(() => {
+      if (!structRef.current) setSync(false, "Can't reach team progress yet. What you see may be out of date.");
+    }, 10_000);
+    const tick = async () => {
+      if (stopped) return;
+      clearTimeout(timer);
+      if (!document.hidden || !structRef.current) {
+        try {
+          if (structRef.current) await poll(); else await loadAll();
+          setSync(true, LIVE);
+        } catch {
+          setSync(false, structRef.current
+            ? "Can't reach team progress right now. What you see may be out of date."
+            : "Can't reach team progress yet. Trying again…");
+        }
+      }
+      if (!stopped) timer = setTimeout(tick, POLL_MS);
+    };
+    const onVisible = () => { if (!document.hidden) void tick(); };
+    document.addEventListener("visibilitychange", onVisible);
+    void tick();
+    return () => { stopped = true; clearTimeout(timer); clearTimeout(slow); document.removeEventListener("visibilitychange", onVisible); };
+  }, [loadAll, poll, setSync]);
+
+  /* ---------- auth ---------- */
+  useEffect(() => {
+    if (!getToken()) { setAuthChecked(true); return; }
+    api<{ user: User }>("/auth/me")
+      .then(r => setUser(r.user))
+      .catch(e => { if (e instanceof ApiError && e.status === 401) setToken(null); })
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  const reloadMembers = useCallback(async () => {
+    const members = await api<Member[]>("/members");
+    const s = structRef.current;
+    if (!s) return;
+    // keep Member object identity for items; just refresh "claimed"
+    for (const m of s.members) m.claimed = !!members.find(x => x.slug === m.slug)?.claimed;
+    setStructure({ ...s, members: [...s.members] });
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } });
+    setToken(r.token); setUser(r.user); errorUntil.current = 0;
+  }, []);
+  const register = useCallback(async (body: { name: string; email: string; password: string; member: string }) => {
+    const r = await api<{ token: string; user: User }>("/auth/register", { method: "POST", body });
+    setToken(r.token); setUser(r.user); errorUntil.current = 0;
+    void reloadMembers().catch(() => {});
+  }, [reloadMembers]);
+
+  /* ---------- actions (update the UI immediately, then save) ---------- */
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  const setDone = useCallback((id: string, value: boolean) => {
+    if (!userRef.current) return;
+    const isReq = !!structRef.current?.reqKeys.has(id);
+    data.current = { ...data.current, done: { ...data.current.done, [id]: value } };
+    rerender();
+    push((isReq ? "req:" : "task:") + id, () =>
+      api(`/${isReq ? "requirements" : "tasks"}/${encodeURIComponent(id)}`, { method: "PATCH", body: { done: value } }));
+  }, [push]);
+
+  const cycleVideo = useCallback((id: string) => {
+    if (!userRef.current) return;
+    const n = ((data.current.vs[id] || 0) + 1) % 3;
+    data.current = { ...data.current, vs: { ...data.current.vs, [id]: n } };
+    rerender();
+    push("video:" + id, () => api(`/videos/${encodeURIComponent(id)}`, { method: "PATCH", body: { status: n } }));
+  }, [push]);
+
+  const bumpGit = useCallback((slug: string, k: GitKey, d: number) => {
+    if (userRef.current?.member !== slug) return;
+    const cur = Object.assign({ fe: 0, be: 0, pro: 0, prr: 0 }, data.current.git[slug] || {});
+    cur[k] = Math.max(0, Math.min(99, cur[k] + d));
+    data.current = { ...data.current, git: { ...data.current.git, [slug]: cur } };
+    rerender();
+    const body = { fe: cur.fe, be: cur.be, pro: cur.pro, prr: cur.prr };
+    push("git:" + slug, () => api(`/git/${encodeURIComponent(slug)}`, { method: "PATCH", body }));
+  }, [push]);
+
+  const setWeek = useCallback((n: number) => {
+    if (!userRef.current) return;
+    data.current = { ...data.current, cw: n };
+    rerender();
+    push("week", () => api("/settings/currentWeek", { method: "PUT", body: { value: n } }));
+  }, [push]);
+
+  const d = data.current;
+  const value = useMemo<Hub>(() => ({
+    ready: !!structure,
+    members: structure?.members ?? [],
+    items: structure?.items ?? [],
+    videos: structure?.videos ?? {},
+    reqItems: structure?.reqItems ?? [],
+    phases: structure?.settings.phases ?? [],
+    miles: structure?.settings.milestones ?? [],
+    modelsTable: structure?.settings.modelsTable ?? [],
+    GT: structure?.settings.gitTargets ?? { fe: 3, be: 3, total: 8, pro: 2, prr: 1 },
+    done: d.done, vs: d.vs, git: d.git, cw: d.cw,
+    sync, user, authChecked,
+    setDone, cycleVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
+  }), [structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
