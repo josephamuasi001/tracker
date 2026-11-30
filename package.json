@@ -1,0 +1,18 @@
+{
+  "name": "choply-team-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Choply Team Hub: shared team progress for DCIT323 Group G27 (MERN + TypeScript)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server --include=dev && npm run build --prefix server",
+    "start": "node server/dist/index.js",
+    "dev": "concurrently -n server,client -c red,yellow \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
