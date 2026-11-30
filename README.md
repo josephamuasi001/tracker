@@ -2,7 +2,7 @@
 
 The shared progress board for DCIT323 Group G27 (Anthropic Vibes). It shows each member's feature, checklist, study videos and Git record, the roadmap and milestones, the course requirements, and the planned page designs for Choply. Everyone in the group sees the same progress, saved in MongoDB.
 
-**Live:** _link added after deploy_
+**Live:** https://choply-team-hub.onrender.com (the free server sleeps when idle, so the first visit can take up to a minute)
 
 ## For teammates: how to register
 
