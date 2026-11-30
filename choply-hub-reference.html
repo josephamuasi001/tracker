@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choply Team Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, practical team hub for students; clear like a canteen menu board
+   IDEA: a chop bar's menu board: each member's "order" of tasks, ticked off as served
+   PICTURE: the live team progress board up top; phone mock-ups of Choply's pages
+   COLOUR and TYPE: pepper red lead, palm-oil yellow support, white/near-black ground; Baloo 2 + Nunito Sans
+   LAYOUT: sticky top bar with three views; member plans as one calm column; roadmap in week columns */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15110e);--ink:light-dark(#1c1714,#f4ece4);--soft:light-dark(#6b5f57,#b8aba0);
+--line:light-dark(#ece4dc,#2e2620);--card:light-dark(#fbf8f5,#1e1915);--pepper:light-dark(#d23a24,#ff6a4d);
+--pepper-ink:#fff;--palm:light-dark(#f2b705,#f5c23a);--palm-soft:light-dark(#fff4cf,#3a2f12);--ok:light-dark(#1f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"B aloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}h2{font-size:clamp(24px,3vw,32px);font-weight:700}h3{font-size:20px;font-weight:700}
+a{color:inherit}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Baloo 2";font-weight:800;font-size:22px}
+.brand i{width:34px;height:34px;border-radius:50%;background:var(--pepper);display:grid;place-items:center;color:#fff;font-style:normal}
+.brand small{font:600 14px "Nunito Sans";color:var(--soft)}
+nav.views{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav.views a{text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+nav.views a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.views a:focus-visible,button:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--palm);outline-offset:2px}
+[data-view]{display:none}[data-view].on{display:block}
+.lede{color:var(--soft);font-size:17px;max-width:62ch;margin:12px 0 0}
+.sync{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;margin-top:14px}
+.sync b{width:9px;height:9px;border-radius:50%;background:var(--soft)}.sync.live b{background:var(--ok)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+.big{font:800 clamp(64px,10vw,112px)/0.9 "Baloo 2";color:var(--pepper)}
+.big small{font-size:.35em;color:var(--soft);font-weight:700}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.meter span{display:block;height:100%;background:var(--pepper);border-radius:99px;transition:width .4s}
+.board{display:grid;gap:12px}
+.mcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);text-decoration:none}
+.mcard:hover{border-color:var(--pepper)}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:800 17px "Baloo 2";background:var(--palm-soft);color:var(--ink)}
+.mcard .meta{font-size:14px;color:var(--soft)}.mcard .meter{margin-top:8px;height:8px}
+.pct{font:800 24px "Baloo 2";white-space:nowrap}
+.cta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:28px;padding:20px 22px;border-radius:20px;background:var(--pepper);color:var(--pepper-ink);text-decoration:none}
+.cta h3{color:#fff}.cta span{font-weight:700}
+/* member page */
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none;color:var(--soft)}
+.mhead{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:8px 0 6px}
+.mhead .av{width:72px;height:72px;font-size:26px;background:var(--pepper);color:#fff}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--palm-soft);font-size:14px;font-weight:700;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:28px}
+.box{border:1px solid var(--line);border-radius:20px;padding:20px 22px;background:var(--card)}
+.box h3{margin-bottom:10px}
+ul.plain{margin:0;padding-left:20px}ul.plain li{margin:6px 0}
+.study{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.study a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line);text-decoration:none;background:var(--bg);min-height:44px}
+.study a:hover{border-color:var(--pepper)}
+.play{width:36px;height:26px;border-radius:7px;background:var(--pepper);display:grid;place-items:center}
+.play.s{background:var(--soft)}
+.play::after{content:"";border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+.study small{display:block;color:var(--soft);font-size:14px}
+.note{font-size:14px;color:var(--soft);margin:12px 0 0}
+.week{margin-top:16px}.week h4{margin:0 0 6px;font:700 15px "Nunito Sans";color:var(--soft)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}
+.chk input{appearance:none;width:24px;height:24px;flex:none;border:2px solid var(--soft);border-radius:7px;margin:0;display:grid;place-items:center;cursor:pointer;background:var(--bg)}
+.chk input:checked{background:var(--ok);border-color:var(--ok)}
+.chk input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk input:checked+span{text-decoration:line-through;color:var(--soft)}
+.chk .who{margin-left:auto;font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
+/* roadmap */
+.weeks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:24px}
+.wcol{border-top:6px solid var(--palm);padding-top:12px}
+.wcol h3{font-size:18px}.wcol p{margin:2px 0 8px;font-size:14px;color:var(--soft)}
+.wcol .chk{font-size:15px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px}.wcol .chk .who{grid-column:2;margin-left:0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* designs */
+.picker{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:10px 16px;font:700 15px "Nunito Sans";min-height:44px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.railwrap{position:relative}
+.rail{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 4px 24px;scrollbar-width:thin}
+.slot{flex:none;scroll-snap-align:center;display:grid;gap:12px;justify-items:center;width:300px}
+.slot figcaption{text-align:center;max-width:280px;font-size:15px}.slot figcaption b{display:block;font-family:"Baloo 2";font-size:19px}
+figure{margin:0}
+.arrows{display:flex;gap:8px;justify-content:flex-end}
+.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+/* phone mock-ups: always light, like the shipped product */
+.phone{width:290px;height:600px;border-radius:38px;border:10px solid #1c1714;background:#fff;color:#1c1714;overflow:hidden;position:relative;font-size:13px;box-shadow:0 18px 40px -18px #0006}
+.phone .sb{height:26px;display:flex;justify-content:space-between;padding:6px 18px 0;font-size:13px;font-weight:700}
+.pg{padding:6px 14px 70px;height:calc(100% - 26px);overflow:hidden}
+.pg h5{font:800 22px/1.1 "Baloo 2";margin:4px 0 8px}
+.logo{font:800 20px "Baloo 2";color:#d23a24}
+.srch{display:flex;align-items:center;gap:8px;background:#f4efea;border-radius:14px;padding:10px 12px;color:#7a6d64;margin:8px 0 10px}
+.srch::before{content:"";width:11px;height:11px;border:2px solid #7a6d64;border-radius:50%}
+.pills{display:flex;gap:6px;overflow:hidden;margin-bottom:12px}
+.pills span{flex:none;padding:6px 10px;border-radius:99px;background:#f4efea;font-weight:700}
+.pills span.a{background:#d23a24;color:#fff}
+.lbl{font-weight:800;margin:6px 0}
+.feat{display:flex;gap:10px;overflow:hidden}
+.fc{flex:none;width:150px;border-radius:16px;overflow:hidden;border:1px solid #eee}
+.fc .th{height:84px;border-radius:0}.fc div.t{padding:7px 9px}
+.th{border-radius:12px;background:radial-gradient(circle at 50% 55%,#fff 0 30%,transparent 31%),radial-gradient(circle at 50% 55%,var(--f,#e8962e) 0 42%,#fff 43% 47%,transparent 48%),var(--g,#fbe3c4)}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid #f0eae4;align-items:center}
+.row .th{height:56px}
+.mut{color:#7a6d64}.open{color:#1f7a4a;font-weight:800}.shut{color:#b23a2a;font-weight:800}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:58px;border-top:1px solid #eee;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-weight:700;font-size:13px;padding-top:8px}
+.tabs span::before{content:"";display:block;width:18px;height:18px;margin:0 auto 3px;border-radius:6px;background:#e4dcd4}
+.tabs span.a{color:#d23a24}.tabs span.a::before{background:#d23a24}
+.dhero{height:150px;margin:-6px -14px 10px;background:radial-gradient(circle at 50% 60%,#fff 0 18%,transparent 19%),radial-gradient(circle at 50% 60%,#f0a63a 0 30%,#fff 31% 34%,transparent 35%),linear-gradient(#f9d9a8,#f3c27e)}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.btns span{text-align:center;padding:9px 4px;border-radius:12px;background:#f4efea;font-weight:800}.btns span.a{background:#d23a24;color:#fff}
+.menu div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #e6ddd4}
+.menu b{white-space:nowrap}
+.mapbox{margin:0 -14px;height:330px}
+.sheet{position:absolute;left:10px;right:10px;bottom:66px;background:#fff;border-radius:18px;padding:10px;box-shadow:0 8px 24px -8px #0005;display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center}
+.sheet .th{height:56px}
+.fld{background:#f4efea;border-radius:12px;padding:10px 12px;color:#7a6d64;margin:6px 0}
+.fld.tall{height:64px}
+.send{background:#d23a24;color:#fff;text-align:center;padding:10px;border-radius:12px;font-weight:800;margin-top:8px}
+.team{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.team span{padding:4px 8px;border-radius:99px;background:#fff4cf;font-weight:700}
+.sample{font-size:14px;color:var(--soft);margin-top:4px}
+/* stack + milestones + videos */
+.stack{margin-top:28px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flow div{flex:1 1 140px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}
+.flow div b{display:block;font-family:"Baloo 2";font-size:19px}.flow div small{color:var(--soft);font-size:14px}
+.flow i{font-style:normal;color:var(--pepper);font-weight:800;font-size:20px}
+.later{border:2px dashed var(--palm);border-radius:16px;padding:12px 16px}
+.later b{font-family:"Baloo 2";font-size:19px}.later p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.miles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:24px}
+.mile{border-radius:16px;padding:14px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px;align-content:start}
+.mile .n{font:800 15px "Nunito Sans";color:var(--soft)}.mile b{font-family:"Baloo 2";font-size:18px;line-height:1.1}
+.mile small{font-size:14px;color:var(--soft)}.mile .meter{height:8px}
+.mile.done{border-color:var(--ok)}.mile.done .meter span{background:var(--ok)}
+.mile.future{border:2px dashed var(--palm);background:transparent}
+.st{font-size:13px;font-weight:800}.st.d{color:var(--ok)}.st.p{color:var(--pepper)}
+.wcol h3 small{font:700 14px "Nunito Sans";color:var(--pepper);display:block}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.vbtn{min-height:44px;min-width:112px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 14px "Nunito Sans";cursor:pointer;padding:0 12px;white-space:nowrap}
+.vbtn[data-s="1"]{background:var(--palm-soft);border-color:var(--palm)}
+.vbtn[data-s="2"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.vstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:4px}
+@media(max-width:1000px){.miles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.stack{grid-template-columns:minmax(0,1fr)}.miles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vrow{grid-template-columns:minmax(0,1fr)}}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:1000px){.weeks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.hero,.cols{grid-template-columns:minmax(0,1fr)}.weeks{grid-template-columns:minmax(0,1fr)}nav.views{margin-left:0;width:100%}nav.views a{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* v3 additions */
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;max-width:900px;margin-top:14px}
+.gitgrid{display:grid;gap:8px}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.grow small{display:block;font-size:13px;color:var(--soft)}
+.ctr{display:flex;align-items:center;gap:6px}
+.ctr button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:800 20px "Nunito Sans";cursor:pointer}
+.ctr b{min-width:28px;text-align:center;font:800 22px "Baloo 2"}
+.grow em{font-style:normal;font-size:13px;font-weight:800;color:var(--pepper);text-align:right;white-space:nowrap}.grow em.ok{color:var(--ok)}
+.cw{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.cw label{font-weight:800}
+.cw select{min-height:44px;font:700 16px "Nunito Sans";border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.miles{grid-template-columns:repeat(7,minmax(0,1fr))}
+.grp{padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.grp .dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.grp label{cursor:pointer;position:relative}
+.grp input{position:absolute;opacity:0;width:1px;height:1px}
+.grp i{font:800 12px "Nunito Sans";font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--soft);color:var(--soft)}
+.grp input:checked+i{background:var(--ok);border-color:var(--ok);color:#fff}
+.grp input:focus-visible+i{outline:3px solid var(--palm);outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:14px;color:var(--soft);padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.gteam{display:grid;gap:8px;margin-top:14px}
+.gteam a{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;font-size:15px}
+.gteam a span{color:var(--soft)}.gteam a.ok{border-color:var(--ok)}.gteam a.ok b::after{content:" ✓";color:var(--ok)}
+code{font-size:.9em;background:var(--palm-soft);padding:1px 5px;border-radius:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#f4efea;border-radius:12px;padding:4px;margin-bottom:8px;text-align:center;font-weight:800}
+.seg span{padding:7px;border-radius:9px}.seg span.a{background:#fff;box-shadow:0 1px 4px #0002}
+.crud{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0eae4}
+.crud small{color:#7a6d64;font-size:13px}.crud em{font-style:normal;font-weight:800;font-size:13px;padding:5px 8px;border-radius:8px;background:#f4efea}.crud em.x{color:#b23a2a}
+@media(max-width:1000px){.miles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.miles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grow{grid-template-columns:minmax(0,1fr) auto}.grow em{grid-column:1/-1;text-align:left}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#team"><i>C</i>Choply <small>Anthropic Vibes · G27 · DCIT323</small></a>
+  <nav class="views" aria-label="Views">
+    <a href="#team" data-nav="team">Team</a>
+    <a href="#roadmap" data-nav="roadmap">Roadmap</a>
+    <a href="#requirements" data-nav="requirements">Requirements</a>
+    <a href="#designs" data-nav="designs">Page designs</a>
+  </nav>
+</div></header>
+
+<main>
+<section data-view="team" class="band"><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Who's cooking what for Choply</h1>
+      <p class="lede">Our DCIT323 final project: a full-stack web app that helps students find food in and around the University of Ghana, Legon. It has to be live by Week 11, and each of us presents our own part. Pick your name to see your feature, your Git targets, what to study and your checklist.</p>
+      <div style="margin-top:24px">
+        <div class="big"><span id="allPct">0%</span> <small>done</small></div>
+        <div class="meter" style="margin-top:12px"><span id="allBar" style="width:0"></span></div>
+        <p class="note" id="allCount"></p>
+      </div>
+      <p class="sync" id="sync"><b></b><span>Connecting to team progress…</span></p>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="stack">
+    <div><h3 style="margin-bottom:10px">Required stack: two repos, TypeScript in both</h3>
+      <div class="flow">
+        <div><b>Frontend repo</b><small>React (Vite) + TypeScript + Tailwind CSS → Vercel or Netlify</small></div><i>→</i>
+        <div><b>Backend repo</b><small>Express.js + TypeScript (Node) → Render</small></div><i>→</i>
+        <div><b>Database</b><small>MongoDB Atlas, one free cluster for the group</small></div>
+      </div>
+      <p class="note">Both repositories are created on LabClassroom once the group leader accepts the assignment.</p>
+    </div>
+    <div class="later"><b>Later versions</b><p>Online payments (e.g. Mobile Money) and ordering come after the course project. They aren't part of what we're graded on.</p></div>
+  </div>
+  <a class="cta" href="#designs"><h3>See how Choply's pages will look</h3><span>Home · Explore · Eatery · Log in · Vendor dashboard →</span></a>
+</div></section>
+
+<section data-view="member" class="band"><div class="wrap" id="member"></div></section>
+
+<section data-view="roadmap" class="band"><div class="wrap">
+  <h1>From setup to Week 11</h1>
+  <p class="lede">The app must be deployed by Week 11, and presentations run in Weeks 11 and 12. Set the current course week and the target weeks below update to fit the time we have left.</p>
+  <div class="cw"><label for="cw">Current course week</label><select id="cw"></select><span class="note" id="cwNote" style="margin:0"></span></div>
+  <h2 style="margin-top:28px">Milestones</h2>
+  <p class="lede">A milestone is complete when every task in its phase is ticked.</p>
+  <div class="miles" id="miles"></div>
+  <h2 style="margin-top:40px">Tasks by phase</h2>
+  <div class="legend" id="legend"></div>
+  <div class="weeks" id="weeks"></div>
+</div></section>
+
+<section data-view="requirements" class="band"><div class="wrap">
+  <h1>What the course requires</h1>
+  <p class="lede">Taken from the DCIT323 final project instructions. Tick each one off as a group once it's really done.</p>
+  <div class="cols">
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="box"><h3>The app and submission</h3><div id="reqs"></div><p class="note"><b id="reqPct"></b> of requirements met</p></div>
+      <div class="box"><h3>Our models (at least 5)</h3>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Model</th><th>Holds</th><th>Owner</th></tr></thead><tbody id="models"></tbody></table></div>
+        <p class="note">Each model needs real data, not placeholders. Six models gives us one spare.</p></div>
+    </div>
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="box"><h3>Git rules for every member</h3>
+        <ul class="plain">
+          <li>Work on a feature branch, never on <code>main</code>. Name it <code>feat/&lt;feature&gt;-&lt;your name&gt;</code>, e.g. <code>feat/reviews-gladys</code>.</li>
+          <li>Merge every branch through a pull request. A different member reviews and merges it; you can't merge your own.</li>
+          <li>Open at least <b>2</b> pull requests, and review and merge at least <b>1</b>.</li>
+          <li>Make at least <b>8</b> real commits, with at least <b>3</b> in each repository.</li>
+          <li>Empty, whitespace-only and README-only commits don't count.</li>
+          <li>Link your Git email to your GitHub account, or your commits won't be credited.</li>
+        </ul>
+        <div id="gitTeam" class="gteam"></div>
+      </div>
+      <div class="box"><h3>Individual work</h3>
+        <ul class="plain">
+          <li>A <b>handwritten reflection</b>, scanned or photographed and uploaded to LabClassroom. Expect questions about one of your commits or PRs, your hardest bug, and what you'd do differently.</li>
+          <li>A <b>presentation</b> of what you built, how it works and the commits and PRs behind it, with the live app ready to show.</li>
+        </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section data-view="designs" class="band"><div class="wrap">
+  <h1>How Choply's pages will look</h1>
+  <p class="lede">Starting designs for Gladys to refine in Figma (a bonus mark) and the team to build in React and Tailwind. Pick a page or swipe through.</p>
+  <div class="picker" id="picker" role="tablist"></div>
+  <div class="arrows"><button type="button" id="prev" aria-label="Previous page">‹</button><button type="button" id="next" aria-label="Next page">›</button></div>
+  <div class="railwrap"><div class="rail" id="rail" tabindex="0" aria-label="Page designs">
+<figure class="slot" id="d-home"><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="pg">
+      <div class="logo">Choply</div>
+      <h5>Hungry? Find food around Legon</h5>
+      <div class="srch">Search jollof, waakye, shawarma…</div>
+      <div class="pills"><span class="a">All</span><span>Local</span><span>Continental</span><span>Snacks</span><span>Under GH₵30</span></div>
+      <div class="lbl">Open now near you</div>
+      <div class="feat">
+        <div class="fc"><div class="th" style="--f:#e0802a;--g:#fde2bd"></div><div class="t"><b>Auntie Esi's Waakye</b><div class="mut">Local · GH₵15–35</div><span class="open">Open</span></div></div>
+        <div class="fc"><div class="th" style="--f:#c9452e;--g:#f9d2c4"></div><div class="t"><b>Campus Grill House</b><div class="mut">Continental · GH₵40–90</div><span class="open">Open</span></div></div>
+      </div>
+      <div class="lbl" style="margin-top:12px">Budget meals</div>
+      <div class="row"><div class="th" style="--f:#d9a032;--g:#fbecc9"></div><div><b>Kelewele Corner</b><div class="mut">Snacks · from GH₵10</div></div></div>
+    </div><div class="tabs"><span class="a">Home</span><span>Explore</span><span>Saved</span><span>Account</span></div></div>
+    <figcaption><b>Home</b>Search first, food types as quick chips, and what's open right now.</figcaption></figure>
+
+    <figure class="slot" id="d-explore"><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="pg">
+      <h5>Explore</h5>
+      <div class="srch">Search eateries</div>
+      <div class="pills"><span class="a">Open now ✓</span><span>Price ▾</span><span>Area ▾</span><span>Type ▾</span></div>
+      <div class="mut" style="margin-bottom:4px">24 eateries</div>
+      <div class="row"><div class="th" style="--f:#e0802a;--g:#fde2bd"></div><div><b>Auntie Esi's Waakye</b><div class="mut">Local · GH₵15–35 · 4 min walk</div><span class="open">Open · till 9pm</span></div></div>
+      <div class="row"><div class="th" style="--f:#c9452e;--g:#f9d2c4"></div><div><b>Campus Grill House</b><div class="mut">Continental · GH₵40–90 · 8 min</div><span class="open">Open · till 10pm</span></div></div>
+      <div class="row"><div class="th" style="--f:#8a5a2b;--g:#f1dcc3"></div><div><b>Shawarma Spot</b><div class="mut">Snacks · GH₵30–60 · 6 min</div><span class="open">Open · till 11pm</span></div></div>
+      <div class="row"><div class="th" style="--f:#d9a032;--g:#fbecc9"></div><div><b>Hall Canteen</b><div class="mut">Local · GH₵12–30 · on campus</div><span class="shut">Opens 6am</span></div></div>
+    </div><div class="tabs"><span>Home</span><span class="a">Explore</span><span>Saved</span><span>Account</span></div></div>
+    <figcaption><b>Explore</b>The full list with filters for food type, price, area and open now.</figcaption></figure>
+
+    <figure class="slot" id="d-eatery"><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="pg">
+      <div class="dhero"></div>
+      <h5 style="margin-bottom:2px">Auntie Esi's Waakye</h5>
+      <div class="mut">Local · ★ 4.6 (52) · <span class="open">Open</span> 6:30am–9pm</div>
+      <div class="btns"><span class="a">Call</span><span>WhatsApp</span><span>Directions</span></div>
+      <div class="lbl">Menu</div>
+      <div class="menu">
+        <div><span>Waakye with egg &amp; wele</span><b>GH₵20</b></div>
+        <div><span>Waakye special</span><b>GH₵35</b></div>
+        <div><span>Jollof &amp; chicken</span><b>GH₵35</b></div>
+        <div><span>Kelewele (side)</span><b>GH₵10</b></div>
+        <div><span>Sobolo</span><b>GH₵8</b></div>
+      </div>
+      <div class="lbl" style="margin-top:8px">Reviews</div>
+      <div class="mut">"Big portions, quick service." · Ama, Level 200</div>
+    </div><div class="tabs"><span>Home</span><span class="a">Explore</span><span>Saved</span><span>Account</span></div></div>
+    <figcaption><b>Eatery page</b>Menu with prices, hours, and one tap to call, message or get directions.</figcaption></figure>
+
+    
+    <figure class="slot" id="d-login"><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="pg">
+      <div class="logo" style="margin-top:10px">Choply</div>
+      <h5>Welcome back</h5>
+      <p class="mut" style="margin:0 0 10px">Log in to save eateries and leave reviews.</p>
+      <div class="seg"><span class="a">Log in</span><span>Sign up</span></div>
+      <div class="fld">Email</div><div class="fld">Password</div>
+      <div class="send">Log in</div>
+      <p class="mut" style="text-align:center;margin:12px 0 0">New here? <b style="color:#d23a24">Create an account</b></p>
+      <div class="lbl" style="margin-top:16px">Sign-up also asks for</div>
+      <div class="pills"><span>Full name</span><span>Student or vendor</span></div>
+    </div><div class="tabs"><span>Home</span><span>Explore</span><span>Saved</span><span class="a">Account</span></div></div>
+    <figcaption><b>Log in &amp; Sign up</b>Required authentication: register, log in and log out.</figcaption></figure>
+
+    <figure class="slot" id="d-vendor"><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div><div class="pg">
+      <h5>My eatery</h5>
+      <div class="mut">Auntie Esi's Waakye · vendor dashboard</div>
+      <div class="btns" style="grid-template-columns:1fr 1fr"><span class="a">+ Add menu item</span><span>Edit eatery</span></div>
+      <div class="lbl">Menu items (5)</div>
+      <div class="crud"><span>Waakye with egg &amp; wele<br><small>GH₵20 · available</small></span><em>Edit</em><em class="x">Delete</em></div>
+      <div class="crud"><span>Waakye special<br><small>GH₵35 · available</small></span><em>Edit</em><em class="x">Delete</em></div>
+      <div class="crud"><span>Jollof &amp; chicken<br><small>GH₵35 · sold out</small></span><em>Edit</em><em class="x">Delete</em></div>
+      <div class="crud"><span>Kelewele (side)<br><small>GH₵10 · available</small></span><em>Edit</em><em class="x">Delete</em></div>
+      <div class="lbl" style="margin-top:8px">Latest review</div>
+      <div class="mut">★★★★★ "Big portions, quick service."</div>
+    </div><div class="tabs"><span>Home</span><span>Explore</span><span>Saved</span><span class="a">Account</span></div></div>
+    <figcaption><b>Vendor dashboard</b>Full CRUD on menu items for logged-in vendors.</figcaption></figure>
+
+  </div></div>
+  <p class="sample">Eatery names, prices and reviews in these designs are made-up samples. Marcia's real data replaces them.</p>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">Choply · Group G27, Anthropic Vibes · DCIT323 Multimedia and Web Design · University of Ghana, Legon</div></footer>
+
+<script>
+{
+const S = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const V = {
+  react:{t:"React Course – Beginner's Tutorial for React",m:"freeCodeCamp · 11 h 55 min",u:"https://www.youtube.com/watch?v=bMknfKXIFA8"},
+  reactts:{t:"React & TypeScript – Course for Beginners",m:"freeCodeCamp · 1 h 33 min",u:"https://www.youtube.com/watch?v=FJDVKeh7RJI"},
+  ts:{t:"Learn TypeScript – Full Course for Beginners",m:"freeCodeCamp · 2 h 6 min",u:"https://www.youtube.com/watch?v=SpwzRDUQ1GI"},
+  mern:{t:"MERN Stack Course (MongoDB, Express, React, Node)",m:"freeCodeCamp · 2 h 43 min",u:"https://www.youtube.com/watch?v=mrHNSanmqQ4"},
+  node:{t:"Node.js and Express.js – Full Course",m:"freeCodeCamp",u:"https://www.youtube.com/watch?v=Oe421EPjeBE"},
+  fullstack:{t:"Full Stack Web Development for Beginners (Node, Express, MongoDB)",m:"freeCodeCamp · 7 h 29 min",u:"https://www.youtube.com/watch?v=nu_pCVPKzTk"},
+  git:{t:"Git and GitHub for Beginners – Crash Course",m:"freeCodeCamp · 1 h 8 min",u:"https://www.youtube.com/watch?v=RGOj5yH7evk"},
+  figma:{t:"Introduction to Figma – Free Course",m:"Envato Tuts+ · 1 h 50 min",u:"https://www.youtube.com/watch?v=g6rQFP9zCAM"},
+  whatfigma:{t:"What is Figma? (short intro)",m:"Quick overview",u:"https://www.youtube.com/watch?v=_d8GG2QZYAM"}
+};
+const s = (t,q,why) => ({t,m:why,u:S(q),search:true});
+const v = (k,why) => Object.assign({},V[k],{why});
+const GITLINK = "Link your Git email to your GitHub account";
+const END = [[6,"Write and upload your handwritten reflection"],[6,"Prepare your part of the presentation"],[6,"Present your contribution in Week 11 or 12"]];
+
+const M = [
+ {id:"wendy",name:"Wendy Afi Adeti",init:"WA",sid:"22392509",role:"Group Leader · Authentication",lead:true,
+  feature:"Accounts: register, log in, log out",models:["User"],branches:["feat/auth-wendy (backend)","feat/auth-pages-wendy (frontend)"],
+  tasks:["Accepts the assignment on LabClassroom as group leader","Runs meetings and keeps the team on each milestone","Builds the User model and register, login and logout API (JWT + bcrypt)","Builds the Login and Sign-up pages and protected routes","Tests the app on phone, tablet and desktop"],
+  study:[v("mern","See how a MERN app fits together"),s("JWT authentication with Express","mern stack jwt authentication tutorial","Register, log in and log out"),v("ts","TypeScript for both repos"),v("git","Branches and pull requests"),s("Scrum for beginners","scrum for beginners explained","Run weekly check-ins")],
+  checks:[[1,"Accept the LabClassroom assignment"],[1,"Set up the task board and WhatsApp group"],[1,GITLINK],[1,"Clone both repos and run them"],[2,"User model (name, email, hashed password, role)"],[2,"Register, login and logout endpoints (JWT + bcrypt)"],[2,"Auth middleware that protects routes"],[2,"Open PR #1 (backend) for review"],[3,"Login and Sign-up pages"],[3,"Auth context and protected routes in React"],[3,"Review and merge a teammate's PR"],[4,"Test on phone, tablet and desktop"],[4,"Share the bug list with the team"],[4,"Open PR #2 (frontend)"],[5,"Check no .env file is committed in either repo"],[5,"Document the auth endpoints"],...END]},
+ {id:"joseph",name:"Joseph Amuasi",init:"JA",sid:"22398083",role:"Frontend Lead · Eateries",
+  feature:"Browsing eateries: Home, Explore and Eatery pages",models:["Eatery"],branches:["feat/eateries-joseph (backend)","feat/explore-joseph (frontend)"],
+  tasks:["Sets up the React + TypeScript + Tailwind app (Vite), routing and layout","Builds the Eatery model and its full CRUD API","Builds Home, Explore (search and filters) and the Eatery page","Deploys the frontend and writes the frontend README"],
+  study:[v("react","Components, state, effects, routing"),v("reactts","Typing props and state in React"),v("ts","TypeScript basics"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Styling every page"),v("git","Branches and pull requests")],
+  checks:[[1,"Scaffold the frontend: Vite + React + TypeScript + Tailwind"],[1,"Routing, navbar and footer"],[1,GITLINK],[2,"Eatery model (name, location, hours, phone, category, price range, images)"],[2,"Eatery CRUD endpoints"],[2,"Open PR #1 (backend) for review"],[3,"Home page"],[3,"Explore page with search and filters"],[3,"Eatery page connected to the API"],[3,"Review and merge a teammate's PR"],[4,"Make every page responsive"],[4,"Open PR #2 (frontend)"],[5,"Deploy the frontend to Vercel or Netlify"],[5,"Frontend README: setup steps and env variables"],[5,"Document the eatery endpoints"],...END]},
+ {id:"roland",name:"Roland Yeboah Tenkorang",init:"RY",sid:"22307097",role:"Backend Lead · Menus & Deployment",
+  feature:"Vendor dashboard: managing menu items",models:["MenuItem"],branches:["feat/menu-roland (backend)","feat/vendor-dashboard-roland (frontend)"],
+  tasks:["Sets up the Express + TypeScript backend and the MongoDB Atlas cluster","Builds the MenuItem model and its CRUD API","Builds the vendor dashboard to add, edit and delete menu items","Deploys the backend to Render and writes the backend README"],
+  study:[v("node","Express routes, middleware, MongoDB"),v("mern","Connecting React to an Express API"),v("ts","TypeScript basics"),s("Mongoose with TypeScript","mongoose typescript express tutorial","Typed models and schemas"),s("Deploy an Express API to Render","deploy express api render mongodb atlas","Get the backend live")],
+  checks:[[1,"Scaffold the backend: Express + TypeScript"],[1,"Create the Atlas cluster and allow 0.0.0.0/0"],[1,".env file plus .gitignore (never commit .env)"],[1,GITLINK],[2,"MenuItem model (eatery, name, price, available)"],[2,"Menu item CRUD endpoints"],[2,"Open PR #1 (backend) for review"],[3,"Vendor dashboard: add, edit, delete menu items"],[3,"Only vendors and admins can change menus"],[3,"Review and merge a teammate's PR"],[4,"Input validation and error handling"],[4,"Open PR #2 (frontend)"],[5,"Deploy the backend to Render"],[5,"Backend README: setup steps and env variables"],[5,"Document the menu endpoints"],[6,"Wake the backend a few minutes before presenting"],...END]},
+ {id:"gladys",name:"Gladys Anobea Antwi",init:"GA",sid:"22376230",role:"UI/UX Designer · Reviews",
+  feature:"Ratings and reviews, plus the app's look",models:["Review"],branches:["feat/reviews-gladys (backend)","feat/ui-components-gladys (frontend)"],
+  tasks:["Designs the app in Figma (a bonus mark)","Sets up the Tailwind theme and shared UI components","Builds the Review model and CRUD API (authors edit or delete their own)","Builds ratings and reviews on the Eatery page"],
+  study:[v("whatfigma","Start here if Figma is new"),v("figma","Frames, components and prototypes"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Theme, spacing, responsive classes"),v("react","Building the review components"),v("fullstack","Builds a movie-review API, close to ours")],
+  checks:[[1,"Wireframes in Figma"],[1,"Tailwind theme: colours and fonts"],[1,GITLINK],[2,"High-fidelity Figma mockups"],[2,"Review model (user, eatery, rating, comment)"],[2,"Open PR #1 (backend) for review"],[3,"Review CRUD endpoints (author-only edit and delete)"],[3,"Star rating and reviews on the Eatery page"],[3,"Review and merge a teammate's PR"],[4,"Shared components: buttons, cards, modals"],[4,"Check phone, tablet and desktop against the designs"],[4,"Open PR #2 (frontend)"],[5,"Document the review endpoints"],[5,"Add screenshots to the READMEs"],...END]},
+ {id:"marcia",name:"Marcia Salifu",init:"MS",sid:"22306513",role:"Data & Docs Lead · Favourites",
+  feature:"Saved eateries, categories and real data",models:["Category","Favorite"],branches:["feat/favorites-marcia (backend)","feat/saved-page-marcia (frontend)"],
+  tasks:["Collects real data on eateries around Legon","Builds the Category and Favorite models and their APIs","Writes a seed script that loads the real data into Atlas","Builds the Saved page and heart button","Compiles the full API documentation"],
+  study:[v("mern","How the whole stack fits together"),s("MongoDB Atlas setup","mongodb atlas tutorial for beginners","Cloud database basics"),s("Seed a MongoDB database with Mongoose","mongoose seed database script node","Load the real eatery data"),v("react","Building the Saved page"),s("Writing REST API documentation","how to write rest api documentation","The API docs we submit")],
+  checks:[[1,"Make the shared Google Sheet for eatery data"],[1,"Collect data on 20–30 eateries"],[1,GITLINK],[2,"Category model"],[2,"Favorite model (user, eatery)"],[2,"Seed script that loads the real data"],[2,"Open PR #1 (backend) for review"],[3,"Category and Favorite endpoints"],[3,"Saved page and heart button"],[3,"Review and merge a teammate's PR"],[4,"Test with 10+ students"],[4,"Open PR #2 (frontend)"],[5,"Full API docs: method, path, body, response, auth"],...END]}
+];
+const PH = ["Setup","Models & auth","Core features","Polish & responsive","Deploy & document","Present"];
+const MILES = [
+  ["Setup done","Assignment accepted, both repos scaffolded, Atlas cluster ready, everyone's Git linked"],
+  ["Models & auth work","All 6 models built; register, log in, log out work"],
+  ["Core CRUD end to end","Eateries, menus, reviews and favourites work from the UI"],
+  ["Polished & responsive","Phone, tablet and desktop; everyone has opened 2 PRs"],
+  ["Live & documented","Frontend and backend online; READMEs and API docs done"],
+  ["Presented","Reflections uploaded; everyone presents their part"]
+];
+const REQS = [
+  ["crud","Full CRUD on our main data (eateries, menus)"],["auth","Authentication: register, log in, log out"],["models","At least 5 models, each with real data"],["resp","Clean UI on phone, tablet and desktop"],
+  ["live-fe","Frontend live (Vercel or Netlify)"],["live-be","Backend live (Render)"],["readme-fe","README in the frontend repo, with env variables"],["readme-be","README in the backend repo, with env variables"],
+  ["api","API docs: method, path, request body, response, auth needed"],["env","No .env file committed; secrets in environment variables"],["atlas","Atlas Network Access allows 0.0.0.0/0"],["figma","Figma design (bonus)"]
+];
+const MODELS = [["User","Accounts: name, email, hashed password, role","wendy"],["Eatery","Name, location, hours, phone, price range, images","joseph"],["MenuItem","Dish, price and availability for an eatery","roland"],["Review","Rating and comment from a user on an eatery","gladys"],["Category","Local, continental, snacks, drinks…","marcia"],["Favorite","An eatery a user has saved","marcia"]];
+const GT = {fe:3, be:3, total:8, pro:2, prr:1};
+
+const items = [];
+M.forEach(m => {
+  m.items = m.checks.map((c,i) => ({id:m.id+"-p"+i,w:c[0],t:c[1],m})); items.push(...m.items);
+  m.vids = m.study.map((x,i) => Object.assign(x,{vid:m.id+"-w"+i}));
+});
+const reqItems = REQS.map(r => ({id:"req-"+r[0],t:r[1]}));
+const known = new Set(items.map(i => i.id).concat(reqItems.map(r => r.id)));
+const vknown = new Set(M.flatMap(m => m.vids.map(x => x.vid)));
+const ld = (k,d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
+let done = ld("choply3-checks",{}), vs = ld("choply3-videos",{}), git = ld("choply3-git",{}), cw = ld("choply3-cw",0) || 6;
+const VLAB = ["Not started","Watching","Watched ✓"];
+
+const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pctOf = list => list.length ? Math.round(100 * list.filter(i => done[i.id]).length / list.length) : 0;
+const vCount = m => m.vids.filter(x => (vs[x.vid] || 0) === 2).length;
+const G = id => Object.assign({fe:0,be:0,pro:0,prr:0}, git[id] || {});
+const gitOk = id => { const g = G(id); return g.fe >= GT.fe && g.be >= GT.be && g.fe + g.be >= GT.total && g.pro >= GT.pro && g.prr >= GT.prr; };
+const first = m => m.name.split(" ")[0];
+const chk = (i, who) => `<label class="chk"><input type="checkbox" data-id="${i.id}"${done[i.id] ? " checked" : ""}><span>${esc(i.t)}</span>${who ? `<em class="who">${esc(who)}</em>` : ""}</label>`;
+
+/* plan weeks: phases 1–5 spread from the current week to Week 10, phase 6 = Weeks 11–12 */
+function targets(){
+  const c = cw || 5, end = 10;
+  if (c >= 11) return ["—","—","—","—","—","Weeks 11–12"];
+  const span = Math.max(0, end - c);
+  return [1,2,3,4,5].map(k => "Week " + Math.min(end, c + Math.round((k - 1) * span / 4))).concat(["Weeks 11–12"]);
+}
+
+function board(){
+  document.getElementById("board").innerHTML = M.map(m => `<a class="mcard" href="#${m.id}"><span class="av">${m.init}</span><span><b>${esc(m.name)}${m.lead ? " 👑" : ""}${m.id === "joseph" ? ' <span class="tag">You</span>' : ""}</b><span class="meta"> · ${esc(m.role)}</span><div class="meter"><span data-bar="${m.id}"></span></div><span class="meta"><span data-vc="${m.id}"></span> · <span data-gs="${m.id}"></span></span></span><span class="pct" data-pct="${m.id}"></span></a>`).join("");
+}
+const GROWS = [["fe","Frontend commits",GT.fe],["be","Backend commits",GT.be],["pro","Pull requests opened",GT.pro],["prr","PRs reviewed & merged",GT.prr]];
+function member(id){
+  const m = M.find(x => x.id === id), T = targets();
+  const byW = [1,2,3,4,5,6].map(w => [w, m.items.filter(i => i.w === w)]).filter(x => x[1].length);
+  document.getElementById("member").innerHTML = `
+  <a class="back" href="#team">← All members</a>
+  <div class="mhead"><span class="av">${m.init}</span><div><h1>${esc(m.name)}${m.lead ? " 👑" : ""}</h1><p class="lede" style="margin-top:6px"><span class="tag">${esc(m.role)}</span> · Student ID ${m.sid}</p></div></div>
+  <div class="trio">
+    <div><div class="meter"><span data-bar="${m.id}"></span></div><p class="note"><b data-pct="${m.id}"></b> of your checklist done</p></div>
+    <div><div class="meter"><span data-vbar="${m.id}"></span></div><p class="note"><b data-vc2="${m.id}"></b> study videos watched</p></div>
+    <div><div class="meter"><span data-gbar="${m.id}"></span></div><p class="note"><b data-gs2="${m.id}"></b></p></div>
+  </div>
+  <div class="cols">
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="box"><h3>Your feature</h3><p style="margin:0 0 8px"><b>${esc(m.feature)}</b></p>
+        <p class="note" style="margin:0 0 10px">Model${m.models.length > 1 ? "s" : ""} you own: ${m.models.map(x => `<span class="tag">${esc(x)}</span>`).join(" ")}</p>
+        <ul class="plain">${m.tasks.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+        <p class="note">Suggested branches: ${m.branches.map(b => `<code>${esc(b)}</code>`).join(", ")}</p></div>
+      <div class="box"><h3>Your Git record</h3><p class="note" style="margin:0 0 10px">Update this as you go: real commits only, and PRs a teammate merged.</p>
+        <div class="gitgrid">${GROWS.map(r => `<div class="grow"><span>${r[1]}<small>target ${r[2]}+</small></span><span class="ctr"><button type="button" data-g="${m.id}" data-k="${r[0]}" data-d="-1" aria-label="Decrease ${r[1]}">−</button><b data-gv="${m.id}-${r[0]}">0</b><button type="button" data-g="${m.id}" data-k="${r[0]}" data-d="1" aria-label="Increase ${r[1]}">+</button></span><em data-gok="${m.id}-${r[0]}"></em></div>`).join("")}
+        <div class="grow"><span>Total commits<small>target ${GT.total}+</small></span><span class="ctr"><b data-gv="${m.id}-total">0</b></span><em data-gok="${m.id}-total"></em></div></div></div>
+      <div class="box"><h3>Study plan</h3><ul class="study">${m.vids.map(x => `<li class="vrow"><a href="${x.u}" target="_blank" rel="noopener"><span class="play${x.search ? " s" : ""}"></span><span><b>${esc(x.t)}</b><small>${x.search ? "YouTube search · " + esc(x.m) : esc(x.m) + " · " + esc(x.why)}</small></span></a><button type="button" class="vbtn" data-vid="${x.vid}" data-s="${vs[x.vid] || 0}">${VLAB[vs[x.vid] || 0]}</button></li>`).join("")}</ul>
+      <p class="note">Tap the button beside a video to move it from Not started to Watching to Watched. Red icons open a specific video; grey ones open a YouTube search.</p></div>
+    </div>
+    <div class="box"><h3>Your checklist</h3>${byW.map(([w,list]) => `<div class="week"><h4>M${w} · ${PH[w-1]} · by ${T[w-1]}</h4>${list.map(i => chk(i,"")).join("")}</div>`).join("")}</div>
+  </div>`;
+}
+function roadmap(){
+  const T = targets();
+  document.getElementById("legend").innerHTML = M.map(m => `<a class="tag" href="#${m.id}" style="text-decoration:none">${esc(first(m))} · ${esc(m.role)}</a>`).join("");
+  document.getElementById("weeks").innerHTML = [1,2,3,4,5,6].map(w => {
+    const list = items.filter(i => i.w === w);
+    const uniq = []; const seen = {};
+    list.forEach(i => { const k = i.t; if (/reflection|Prepare your part|Present your contribution|Link your Git email|Review and merge a teammate|Open PR #/.test(k)) { if (!seen[k]) { seen[k] = []; uniq.push({group:k}); } seen[k].push(i); } else uniq.push(i); });
+    return `<div class="wcol"><h3>${PH[w-1]}<small>M${w} · by ${T[w-1]}</small></h3><p><span data-wk="${w}"></span></p>${uniq.map(u => u.group ? `<div class="grp"><span>${esc(u.group)}</span><span class="dots">${seen[u.group].map(i => `<label title="${esc(first(i.m))}"><input type="checkbox" data-id="${i.id}"${done[i.id] ? " checked" : ""}><i>${i.m.init}</i></label>`).join("")}</span></div>` : chk(u, first(u.m))).join("")}</div>`;
+  }).join("");
+  const sel = document.getElementById("cw");
+  sel.innerHTML = `<option value="0">Not set</option>` + [1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}"${n === cw ? " selected" : ""}>Week ${n}</option>`).join("");
+  sel.value = String(cw || 0);
+  document.getElementById("cwNote").textContent = cw ? "Milestones run from Week " + Math.min(cw,10) + " to Week 10, leaving Weeks 11–12 to present." : "Not set yet.";
+}
+function requirements(){
+  document.getElementById("reqs").innerHTML = reqItems.map(r => chk(r,"")).join("");
+  document.getElementById("models").innerHTML = MODELS.map(x => `<tr><td><b>${x[0]}</b></td><td>${esc(x[1])}</td><td><a href="#${x[2]}">${esc(first(M.find(m => m.id === x[2])))}</a></td></tr>`).join("");
+}
+function miles(){
+  const T = targets();
+  document.getElementById("miles").innerHTML = MILES.map((x,k) => {
+    const l = items.filter(i => i.w === k + 1), p = pctOf(l);
+    const stt = p === 100 ? '<span class="st d">Complete</span>' : p > 0 ? '<span class="st p">In progress</span>' : '<span class="st">Not started</span>';
+    return `<div class="mile${p === 100 ? " done" : ""}"><span class="n">M${k + 1} · by ${T[k]}</span><b>${esc(x[0])}</b><small>${esc(x[1])}</small><div class="meter"><span style="width:${p}%"></span></div>${stt}</div>`;
+  }).join("") + `<div class="mile future"><span class="n">After the course</span><b>Payments</b><small>Online payment (e.g. Mobile Money) and ordering</small><span class="st">Later version</span></div>`;
+}
+function refresh(){
+  document.querySelectorAll("input[data-id]").forEach(el => { el.checked = !!done[el.dataset.id]; });
+  document.querySelectorAll("button[data-vid]").forEach(b => { const n = vs[b.dataset.vid] || 0; b.dataset.s = n; b.textContent = VLAB[n]; });
+  M.forEach(m => {
+    const p = pctOf(m.items), vc = vCount(m), vt = m.vids.length, g = G(m.id), tot = g.fe + g.be;
+    const parts = [Math.min(g.fe,GT.fe)/GT.fe, Math.min(g.be,GT.be)/GT.be, Math.min(tot,GT.total)/GT.total, Math.min(g.pro,GT.pro)/GT.pro, Math.min(g.prr,GT.prr)/GT.prr];
+    const gp = Math.round(100 * parts.reduce((a,b) => a + b, 0) / parts.length), ok = gitOk(m.id);
+    const set = (sel, fn) => document.querySelectorAll(sel).forEach(fn);
+    set(`[data-bar="${m.id}"]`, el => el.style.width = p + "%");
+    set(`[data-pct="${m.id}"]`, el => el.textContent = p + "%");
+    set(`[data-vbar="${m.id}"]`, el => el.style.width = Math.round(100 * vc / vt) + "%");
+    set(`[data-vc2="${m.id}"]`, el => el.textContent = vc + " of " + vt);
+    set(`[data-vc="${m.id}"]`, el => el.textContent = "Videos " + vc + "/" + vt);
+    set(`[data-gs="${m.id}"]`, el => el.textContent = ok ? "Git targets met ✓" : "Git: " + tot + "/8 commits, " + g.pro + "/2 PRs");
+    set(`[data-gbar="${m.id}"]`, el => { el.style.width = gp + "%"; });
+    set(`[data-gs2="${m.id}"]`, el => el.textContent = ok ? "All Git targets met ✓" : gp + "% of Git targets met");
+    ["fe","be","pro","prr"].forEach(k => {
+      set(`[data-gv="${m.id}-${k}"]`, el => el.textContent = g[k]);
+      set(`[data-gok="${m.id}-${k}"]`, el => { const t = GT[k]; el.textContent = g[k] >= t ? "✓" : (t - g[k]) + " to go"; el.className = g[k] >= t ? "ok" : ""; });
+    });
+    set(`[data-gv="${m.id}-total"]`, el => el.textContent = tot);
+    set(`[data-gok="${m.id}-total"]`, el => { el.textContent = tot >= GT.total ? "✓" : (GT.total - tot) + " to go"; el.className = tot >= GT.total ? "ok" : ""; });
+  });
+  [1,2,3,4,5,6].forEach(w => { const l = items.filter(i => i.w === w); const el = document.querySelector(`[data-wk="${w}"]`); if (el) el.textContent = l.filter(i => done[i.id]).length + "/" + l.length + " done"; });
+  const gt = document.getElementById("gitTeam");
+  if (gt) gt.innerHTML = M.map(m => { const g = G(m.id); return `<a href="#${m.id}" class="${gitOk(m.id) ? "ok" : ""}"><b>${esc(first(m))}</b><span>${g.fe + g.be}/8 commits · ${g.pro}/2 PRs · ${g.prr}/1 merged</span></a>`; }).join("");
+  const rp = document.getElementById("reqPct"); if (rp) rp.textContent = reqItems.filter(r => done[r.id]).length + " of " + reqItems.length;
+  miles();
+  const p = pctOf(items);
+  document.getElementById("allPct").textContent = p + "%";
+  document.getElementById("allBar").style.width = p + "%";
+  const T = targets();
+  const nm = MILES.findIndex((x,k) => pctOf(items.filter(i => i.w === k + 1)) < 100);
+  document.getElementById("allCount").textContent = items.filter(i => done[i.id]).length + " of " + items.length + " team tasks ticked off · " + (nm < 0 ? "all milestones complete" : "next: M" + (nm + 1) + " " + MILES[nm][0] + ", by " + T[nm]);
+}
+
+/* routing */
+const ids = M.map(m => m.id);
+function route(){
+  const h = location.hash.slice(1);
+  const view = ids.includes(h) ? "member" : (["team","roadmap","requirements","designs"].includes(h) ? h : "team");
+  if (view === "member") member(h);
+  document.querySelectorAll("[data-view]").forEach(s => s.classList.toggle("on", s.dataset.view === view));
+  document.querySelectorAll("[data-nav]").forEach(a => { if (a.dataset.nav === (view === "member" ? "team" : view)) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  refresh();
+  window.scrollTo(0,0);
+}
+
+/* designs carousel */
+const pages = [["d-home","Home"],["d-explore","Explore"],["d-eatery","Eatery page"],["d-login","Log in"],["d-vendor","Vendor dashboard"]];
+const rail = document.getElementById("rail");
+const picker = document.getElementById("picker");
+picker.innerHTML = pages.map((p,i) => `<button type="button" class="chip${i ? "" : " on"}" data-go="${p[0]}" role="tab">${p[1]}</button>`).join("");
+let cur = 0;
+function go(i){
+  cur = Math.max(0, Math.min(pages.length - 1, i));
+  const el = document.getElementById(pages[cur][0]);
+  rail.scrollTo({left: el.offsetLeft - rail.offsetLeft - (rail.clientWidth - el.clientWidth) / 2, behavior: "smooth"});
+  picker.querySelectorAll(".chip").forEach((c,k) => c.classList.toggle("on", k === cur));
+}
+picker.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(pages.findIndex(p => p[0] === b.dataset.go)); });
+document.getElementById("prev").addEventListener("click", () => go(cur - 1));
+document.getElementById("next").addEventListener("click", () => go(cur + 1));
+rail.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); } });
+let st;
+rail.addEventListener("scroll", () => { clearTimeout(st); st = setTimeout(() => {
+  const mid = rail.scrollLeft + rail.clientWidth / 2 + rail.offsetLeft;
+  let best = 0, bd = 1e9;
+  pages.forEach((p,k) => { const el = document.getElementById(p[0]); const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - mid); if (d < bd) { bd = d; best = k; } });
+  cur = best; picker.querySelectorAll(".chip").forEach((c,k) => c.classList.toggle("on", k === cur));
+}, 120); });
+
+/* shared state */
+const sync = document.getElementById("sync");
+const setSync = (live, txt) => { sync.classList.toggle("live", live); sync.querySelector("span").textContent = txt; };
+let db = null, readOnly = false;
+const inflight = {}, want = {};
+async function write(col, id){
+  const key = col + "/" + id;
+  if (inflight[key]) return;
+  inflight[key] = true;
+  try {
+    while (want[key] !== undefined) {
+      const val = want[key]; delete want[key];
+      await db.collection(col).doc(id).set(Object.assign({}, val, {at: Date.now()}));
+    }
+  } catch (e) {
+    if (e && e.code === "invalid_argument") { readOnly = true; setSync(false, "You can view team progress, but only members with edit access can change it."); }
+    else setSync(false, "Couldn't save that change. Check your connection and try again.");
+  } finally { inflight[key] = false; }
+}
+const saveLocal = () => { try { localStorage.setItem("choply3-checks", JSON.stringify(done)); localStorage.setItem("choply3-videos", JSON.stringify(vs)); localStorage.setItem("choply3-git", JSON.stringify(git)); localStorage.setItem("choply3-cw", JSON.stringify(cw)); } catch (er) {} };
+const push = (col, id, val) => { if (db) { want[col + "/" + id] = val; write(col, id); } };
+document.addEventListener("change", e => {
+  if (e.target.id === "cw") { if (readOnly) { e.target.value = String(cw || 0); return; } cw = +e.target.value || 0; saveLocal(); roadmap(); refresh(); push("settings","plan",{cw}); return; }
+  const el = e.target.closest("input[data-id]"); if (!el) return;
+  const id = el.dataset.id;
+  if (readOnly) { el.checked = !!done[id]; return; }
+  done[id] = el.checked; saveLocal(); refresh(); push("checks", id, {done: el.checked});
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-vid]");
+  if (b && !readOnly) { const id = b.dataset.vid, n = ((vs[id] || 0) + 1) % 3; vs[id] = n; saveLocal(); refresh(); push("videos", id, {s: n}); return; }
+  const g = e.target.closest("button[data-g]");
+  if (g && !readOnly) { const id = g.dataset.g, k = g.dataset.k, cur = G(id); cur[k] = Math.max(0, Math.min(99, cur[k] + (+g.dataset.d))); git[id] = cur; saveLocal(); refresh(); push("git", id, {fe:cur.fe, be:cur.be, pro:cur.pro, prr:cur.prr}); }
+});
+
+board(); roadmap(); requirements();
+window.addEventListener("hashchange", route);
+route();
+
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) { setSync(false, "Progress is saved on this device only."); return; }
+  db = await c.use("db").catch(() => null);
+  if (!db) { setSync(false, "Progress is saved on this device only."); return; }
+  const timer = setTimeout(() => setSync(false, "Can't reach team progress yet. What you see may be out of date."), 10000);
+  const fail = () => { clearTimeout(timer); setSync(false, "Team progress isn't available right now. Changes are saved on this device only."); db = null; };
+  const ok = {checks:false, videos:false, git:false};
+  const live = () => { if (ok.checks && ok.videos && ok.git) { clearTimeout(timer); setSync(true, "Live: everyone in the group sees the same progress."); } };
+  const pend = (col, next, map) => Object.keys(want).forEach(k => { if (k.startsWith(col + "/")) next[k.slice(col.length + 1)] = map(want[k]); });
+  const num = x => (typeof x === "number" && isFinite(x)) ? Math.max(0, Math.min(99, Math.floor(x))) : 0;
+  db.collection("checks").onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(d => { if (known.has(d.id)) { const x = d.data(); next[d.id] = !!(x && x.done === true); } });
+    pend("checks", next, v => v.done); done = next; refresh();
+    if (!snap.metadata.fromCache) { ok.checks = true; live(); }
+  }, fail);
+  db.collection("videos").onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(d => { if (vknown.has(d.id)) { const x = d.data(); const n = x && x.s; next[d.id] = (n === 1 || n === 2) ? n : 0; } });
+    pend("videos", next, v => v.s); vs = next; refresh();
+    if (!snap.metadata.fromCache) { ok.videos = true; live(); }
+  }, fail);
+  db.collection("git").onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(d => { if (ids.includes(d.id)) { const x = d.data() || {}; next[d.id] = {fe:num(x.fe), be:num(x.be), pro:num(x.pro), prr:num(x.prr)}; } });
+    pend("git", next, v => v); git = next; refresh();
+    if (!snap.metadata.fromCache) { ok.git = true; live(); }
+  }, fail);
+  db.doc("settings/plan").onSnapshot(d => {
+    if (want["settings/plan"]) return;
+    const x = d.exists ? d.data() : null; const n = x && x.cw;
+    const v2 = (typeof n === "number" && n >= 1 && n <= 12) ? Math.floor(n) : 0;
+    if (v2 !== cw) { cw = v2; roadmap(); const h = location.hash.slice(1); if (ids.includes(h)) member(h); refresh(); }
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>
