@@ -24,7 +24,7 @@ export default function MemberPage() {
   return (
     <section data-view="member" className="band on"><div className="wrap" id="member">
       <Link className="back" to="/team">← All members</Link>
-      <div className="mhead"><span className="av">{m.init}</span><div><h1>{m.name}{m.lead ? " 👑" : ""}</h1><p className="lede" style={{ marginTop: 6 }}><span className="tag">{m.role}</span> · Student ID {m.sid}</p></div></div>
+      <div className="mhead"><span className="av">{m.initials}</span><div><h1>{m.name}{m.lead ? " 👑" : ""}</h1><p className="lede" style={{ marginTop: 6 }}><span className="tag">{m.role}</span> · Student ID {m.sid}</p></div></div>
       <div className="trio">
         <div><Meter pct={p} /><p className="note"><b>{p}%</b> of your checklist done</p></div>
         <div><Meter pct={vt ? Math.round(100 * vc / vt) : 0} /><p className="note"><b>{vc + " of " + vt}</b> study videos watched</p></div>

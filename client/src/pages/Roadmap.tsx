@@ -54,7 +54,7 @@ export default function Roadmap() {
                     {u.items.map(i => (
                       <label title={first(i.m)} key={i.id}>
                         <input type="checkbox" data-id={i.id} checked={!!done[i.id]} disabled={!user} onChange={e => setDone(i.id, e.target.checked)} aria-label={`${u.group}: ${first(i.m)}`} />
-                        <i>{i.m.init}</i>
+                        <i>{i.m.initials}</i>
                       </label>
                     ))}
                   </span>

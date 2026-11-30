@@ -25,7 +25,7 @@ async function seed() {
 
   await Member.insertMany(
     M.map((m, order) => ({
-      slug: m.id, order, name: m.name, init: m.init, sid: m.sid, role: m.role, lead: !!m.lead,
+      slug: m.id, order, name: m.name, initials: m.init, sid: m.sid, role: m.role, lead: !!m.lead,
       feature: m.feature, models: m.models, branches: m.branches, tasks: m.tasks,
     }))
   );

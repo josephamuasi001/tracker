@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useHub } from "../lib/hub";
 
 function useSubmit(fn: () => Promise<void>) {
@@ -16,10 +16,10 @@ function useSubmit(fn: () => Promise<void>) {
 
 export function Login() {
   const { user, login } = useHub();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { busy, error, onSubmit } = useSubmit(async () => { await login(email, password); navigate("/team"); });
+  // Once logged in, the <Navigate> below takes you to your own member page.
+  const { busy, error, onSubmit } = useSubmit(() => login(email, password));
   if (user) return <Navigate to={"/" + user.member} replace />;
 
   return (
@@ -39,13 +39,11 @@ export function Login() {
 
 export function Register() {
   const { user, register, members, ready, reloadMembers } = useHub();
-  const navigate = useNavigate();
   const [f, setF] = useState({ name: "", email: "", password: "", member: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (!f.member) throw new Error("Pick which member you are.");
     await register(f);
-    navigate("/" + f.member);
   });
   useEffect(() => { if (ready) void reloadMembers().catch(() => {}); }, [ready, reloadMembers]);
   if (user) return <Navigate to={"/" + user.member} replace />;

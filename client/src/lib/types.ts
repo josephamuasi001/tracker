@@ -2,7 +2,7 @@ export interface Member {
   slug: string;
   order: number;
   name: string;
-  init: string;
+  initials: string;
   sid: string;
   role: string;
   lead: boolean;

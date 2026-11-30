@@ -3,7 +3,7 @@ import { HttpError } from "../lib/http";
 import { Member, User } from "../models";
 
 const r = Router();
-const fields = "-_id slug order name init sid role lead feature models branches tasks";
+const fields = "-_id slug order name initials sid role lead feature models branches tasks";
 
 r.get("/", async (_req, res) => {
   const [members, users] = await Promise.all([

@@ -35,7 +35,7 @@ export default function Team() {
             const g = G(git, m.slug), tot = g.fe + g.be;
             return (
               <Link className="mcard" to={"/" + m.slug} key={m.slug}>
-                <span className="av">{m.init}</span>
+                <span className="av">{m.initials}</span>
                 <span>
                   <b>{m.name}{m.lead ? " 👑" : ""}{user?.member === m.slug ? <> <span className="tag">You</span></> : null}</b>
                   <span className="meta"> · {m.role}</span>

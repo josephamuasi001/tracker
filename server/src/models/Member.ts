@@ -4,7 +4,7 @@ export interface IMember {
   slug: string;
   order: number;
   name: string;
-  init: string;
+  initials: string;
   sid: string;
   role: string;
   lead: boolean;
@@ -18,7 +18,7 @@ const memberSchema = new Schema<IMember>({
   slug: { type: String, required: true, unique: true },
   order: { type: Number, required: true },
   name: { type: String, required: true },
-  init: { type: String, required: true },
+  initials: { type: String, required: true },
   sid: { type: String, required: true },
   role: { type: String, required: true },
   lead: { type: Boolean, default: false },
