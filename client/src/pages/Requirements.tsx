@@ -26,7 +26,7 @@ export default function Requirements() {
         <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
           <div className="box"><h3>Git rules for every member</h3>
             <ul className="plain">
-              <li>Work on a feature branch, never on <code>main</code>. Name it <code>feat/&lt;feature&gt;-&lt;your name&gt;</code>, e.g. <code>feat/reviews-gladys</code>.</li>
+              <li>Work on a feature branch, never on <code>main</code>. Name it <code>feat/&lt;feature&gt;-&lt;your name&gt;</code>, e.g. <code>feat/about-page-gladys</code>.</li>
               <li>Merge every branch through a pull request. A different member reviews and merges it; you can't merge your own.</li>
               <li>Open at least <b>2</b> pull requests, and review and merge at least <b>1</b>.</li>
               <li>Make at least <b>8</b> real commits, with at least <b>3</b> in each repository.</li>

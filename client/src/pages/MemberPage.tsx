@@ -33,7 +33,7 @@ export default function MemberPage() {
       <div className="cols">
         <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
           <div className="box"><h3>Your feature</h3><p style={{ margin: "0 0 8px" }}><b>{m.feature}</b></p>
-            <p className="note" style={{ margin: "0 0 10px" }}>Model{m.models.length > 1 ? "s" : ""} you own: {m.models.map((x, i) => <span key={x}>{i ? " " : ""}<span className="tag">{x}</span></span>)}</p>
+            {m.models.length ? <p className="note" style={{ margin: "0 0 10px" }}>Model{m.models.length > 1 ? "s" : ""} you own: {m.models.map((x, i) => <span key={x}>{i ? " " : ""}<span className="tag">{x}</span></span>)}</p> : null}
             <ul className="plain">{m.tasks.map(t => <li key={t}>{t}</li>)}</ul>
             <p className="note">Suggested branches: {m.branches.map((b, i) => <span key={b}>{i ? ", " : ""}<code>{b}</code></span>)}</p></div>
 

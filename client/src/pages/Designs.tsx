@@ -43,7 +43,7 @@ export default function Designs() {
   return (
     <section data-view="designs" className="band on"><div className="wrap">
       <h1>How Choply's pages will look</h1>
-      <p className="lede">Starting designs for Gladys to refine in Figma (a bonus mark) and the team to build in React and Tailwind. Pick a page or swipe through.</p>
+      <p className="lede">Starting designs for Marcia and Wendy to refine in Figma (a bonus mark) and the team to build in React and Tailwind. Pick a page or swipe through.</p>
       <div className="picker" id="picker" role="tablist">
         {pages.map((p, i) => <button type="button" key={p[0]} className={"chip" + (i === cur ? " on" : "")} data-go={p[0]} role="tab" aria-selected={i === cur} onClick={() => go(i)}>{p[1]}</button>)}
       </div>
@@ -123,7 +123,7 @@ export default function Designs() {
         <figcaption><b>Vendor dashboard</b>Full CRUD on menu items for logged-in vendors.</figcaption></figure>
 
       </div></div>
-      <p className="sample">Eatery names, prices and reviews in these designs are made-up samples. Marcia's real data replaces them.</p>
+      <p className="sample">Eatery names, prices and reviews in these designs are made-up samples. Gladys's real data replaces them.</p>
     </div></section>
   );
 }
