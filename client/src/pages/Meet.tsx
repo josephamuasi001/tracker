@@ -5,6 +5,7 @@ import { useHub } from "../lib/hub";
 import { canShareScreen, getLocalMedia, MeetingClient, REACTIONS, type MeetEvent } from "../lib/meeting";
 import { canRecord, MeetingRecorder, type RecTile } from "../lib/recorder";
 import { timeOf } from "../lib/time";
+import { Avatar } from "../components/Avatar";
 
 const roomTitle = (room: string) => (room === "team" ? "Team meeting room" : "Meeting: " + room.replace(/-/g, " "));
 
@@ -103,7 +104,7 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
 
 interface TileProps {
   id: string; stream: MediaStream | null; self?: boolean; showVideo: boolean; mirror?: boolean;
-  name: string; initials: string; mic: boolean; hand: boolean; sharing: boolean; conn?: string;
+  name: string; initials: string; mic: boolean; hand: boolean; sharing: boolean; conn?: string; member?: string;
   big?: boolean; reaction?: { emoji: string; key: number }; onVideo: (id: string, v: HTMLVideoElement | null) => void; blocked?: boolean;
 }
 
@@ -122,7 +123,7 @@ function Tile(p: TileProps) {
   return (
     <div className={"mtile" + (p.big ? " mbig" : "")} data-peer={p.id}>
       <video ref={ref} autoPlay playsInline className={(p.mirror ? "mirror " : "") + (p.showVideo ? "" : "off")} />
-      {!p.showVideo ? <div className="mav"><span>{p.initials}</span></div> : null}
+      {!p.showVideo ? <div className="mav"><Avatar slug={p.member} fallback={p.initials} className="mavc" /></div> : null}
       <div className="mname">{p.mic ? null : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self && !p.big ? " (you)" : ""}</div>
       {p.hand ? <div className="mhand" title="Hand raised" aria-label="Hand raised">✋</div> : null}
       {p.sharing && !p.big ? <div className="mshare">Sharing screen</div> : null}
@@ -227,7 +228,7 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
   }, [client]);
   useEffect(() => { client.setChatOpen(panel === "chat"); }, [client, panel]);
 
-  const self = { id: "self", stream: client.camView, self: true, showVideo: !!client.camView, mirror: true, name: user?.name ?? "You", initials: initialsOf(user?.name), mic: s.mic, hand: s.hand, sharing: s.sharing };
+  const self = { id: "self", stream: client.camView, self: true, showVideo: !!client.camView, mirror: true, name: user?.name ?? "You", initials: initialsOf(user?.name), member: user?.member, mic: s.mic, hand: s.hand, sharing: s.sharing };
   const sharer = s.sharing ? null : peers.find(p => p.sharing) ?? null;
   const galleryPeers = peers.filter(p => p !== sharer);
 
@@ -281,7 +282,7 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
           <div className={"gallery n" + Math.min(count, 9)}>
             <Tile {...self} reaction={reactions.self} onVideo={onVideo} />
             {galleryPeers.map(p => (
-              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} />
+              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} member={p.member} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} />
             ))}
           </div>
         </div>
@@ -291,9 +292,9 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
             <div className="mp-head"><h3>{panel === "chat" ? "Chat" : `People (${count})`}</h3><button type="button" className="eb-x" aria-label="Close panel" onClick={() => setPanel(null)}>×</button></div>
             {panel === "chat" ? <Chat client={client} /> : (
               <ul className="plist">
-                <li><span className="pav">{self.initials}</span><span>You</span><span className="picons">{s.hand ? "✋ " : ""}{s.mic ? "🎙" : "🔇"} {s.cam ? "📷" : ""}{s.sharing ? " 🖥" : ""}</span></li>
+                <li><Avatar slug={user?.member} fallback={self.initials} className="pav" /><span>You</span><span className="picons">{s.hand ? "✋ " : ""}{s.mic ? "🎙" : "🔇"} {s.cam ? "📷" : ""}{s.sharing ? " 🖥" : ""}</span></li>
                 {peers.map(p => (
-                  <li key={p.id}><span className="pav">{p.initials}</span><span>{p.name}<small className="pvia">{p.conn === "connected" ? (p.via === "relay" ? "connected via relay" : p.via === "direct" ? "connected directly" : "connected") : p.blocked ? "can't connect" : "connecting…"}</small></span>
+                  <li key={p.id}><Avatar slug={p.member} fallback={p.initials} className="pav" /><span>{p.name}<small className="pvia">{p.conn === "connected" ? (p.via === "relay" ? "connected via relay" : p.via === "direct" ? "connected directly" : "connected") : p.blocked ? "can't connect" : "connecting…"}</small></span>
                     <span className="picons">{p.hand ? <button type="button" className="linkbtn" onClick={() => client.lowerHand(p.id)}>Lower ✋</button> : null} {p.mic ? "🎙" : "🔇"} {p.cam ? "📷" : ""}{p.sharing ? " 🖥" : ""}</span></li>
                 ))}
               </ul>

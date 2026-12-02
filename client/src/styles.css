@@ -641,3 +641,25 @@ nav.views a.chatlink{position:relative}
 .md-grp .gbtn{margin:0}
 .md-grp.alldone .md-grptext{color:var(--ok);font-weight:800}
 .grp input:disabled + i{cursor:default}
+
+/* Profile pictures (fall back to initials) */
+:is(.av,.pav,.gav,.mavc).hasphoto{overflow:hidden;padding:0;background:var(--line)}
+:is(.av,.pav,.gav,.mavc) img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.av{overflow:hidden}
+.gav{display:grid;place-items:center;width:100%;height:100%;border-radius:50%}
+.grp i:has(.gav.hasphoto){padding:0;overflow:hidden}
+.grp input:not(:checked) + i .gav.hasphoto img{filter:grayscale(1);opacity:.55}
+.grp input:checked + i:has(.gav.hasphoto){box-shadow:0 0 0 2px var(--ok)}
+.mav .mavc{width:clamp(56px,22%,120px);aspect-ratio:1;border-radius:50%;background:#d23a24;color:#fff;display:grid;place-items:center;font:800 clamp(20px,3vw,40px) "Baloo 2"}
+.photoctl{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-top:4px}
+.photoctl .linkbtn{min-height:32px;font-size:14px}
+.photoctl .okmsg,.photoctl .err{font-size:14px}
+
+/* The toy car that drives along the roadmap */
+.road-car{position:absolute;z-index:5;width:64px;height:32px;pointer-events:auto;cursor:default;filter:drop-shadow(0 3px 3px #0004)}
+.road-car svg{display:block;width:100%;height:100%}
+.road.narrow .road-car{width:46px;height:23px}
+@media (prefers-reduced-motion: no-preference){
+  .road-car svg{animation:carhum .35s ease-in-out infinite alternate}
+  @keyframes carhum{from{transform:translateY(-.4px)}to{transform:translateY(.4px)}}
+}

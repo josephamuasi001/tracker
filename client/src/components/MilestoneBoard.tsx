@@ -4,7 +4,9 @@ import { useHub } from "../lib/hub";
 import { first, groupWeek, targets } from "../lib/logic";
 import type { Item, Member } from "../lib/types";
 import { Chk } from "./bits";
+import { Avatar } from "./Avatar";
 import { GuideView, MilestoneGuideView } from "./Guide";
+import { reducedMotion } from "../lib/motion";
 
 /* One colour and icon per milestone, like a project-phase board. White text on all of them. */
 const ic = (d: ReactNode) => (
@@ -65,7 +67,8 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
   const box = useRef<HTMLDivElement>(null);
   const progressPath = useRef<SVGPathElement>(null);
   const [width, setWidth] = useState(1000);
-  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; angle: number } | null>(null);
+  const carAt = useRef(0); // how far along the road the car is (0–1), for driving to the next spot
 
   const stats = miles.map((_, k) => {
     const list = items.filter(i => i.w === k + 1 && (!member || i.m.slug === member.slug));
@@ -101,15 +104,33 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ready, miles.length]); // the road only exists once the data has loaded
+  // The toy car drives along the road to the progress point, turning with the bends.
   useEffect(() => {
-    const path = progressPath.current;
-    if (!path || !width) return;
-    const p = path.getPointAtLength(path.getTotalLength() * Math.max(0.001, covered));
-    const m = path.getScreenCTM(), el = box.current;
-    if (!m || !el) return;
-    // Map the point from road units to pixels inside the road box (handles any stretching).
-    const pt = new DOMPoint(p.x, p.y).matrixTransform(m), r = el.getBoundingClientRect();
-    setTip({ x: pt.x - r.left, y: pt.y - r.top });
+    const path = progressPath.current, el = box.current;
+    if (!path || !el || !width) return;
+    const L = path.getTotalLength();
+    const place = (f: number) => {
+      const m = path.getScreenCTM();
+      if (!m) return;
+      const at = Math.min(L - 0.5, Math.max(0.5, L * f));
+      // Map road units to pixels inside the road box (handles any stretching), and face along the road.
+      const r = el.getBoundingClientRect();
+      const toBox = (len: number) => { const p = path.getPointAtLength(len); const q = new DOMPoint(p.x, p.y).matrixTransform(m); return { x: q.x - r.left, y: q.y - r.top }; };
+      const here = toBox(at), back = toBox(Math.max(0, at - 6)), ahead = toBox(Math.min(L, at + 6));
+      setTip({ x: here.x, y: here.y, angle: (Math.atan2(ahead.y - back.y, ahead.x - back.x) * 180) / Math.PI });
+    };
+    const from = carAt.current, to = covered;
+    if (reducedMotion() || Math.abs(to - from) < 1e-4) { carAt.current = to; place(to); return; }
+    const t0 = performance.now(), ms = 1600;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      carAt.current = from + (to - from) * e;
+      place(carAt.current);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, [covered, width, d, ready]);
 
   if (!ready || !miles.length) return <div className="road-wrap" aria-busy="true" />;
@@ -137,7 +158,12 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
         </svg>
 
         <span className="road-start" style={{ left: `${(start.x / 1000) * 100}%`, top: start.y }}>Start</span>
-        {tip && covered > 0.003 ? <span className="road-tip" style={{ left: tip.x, top: tip.y }} title={`${Math.round(covered * 100)}% of the road covered`} /> : null}
+        {tip ? (
+          <span className="road-car" style={{ left: tip.x, top: tip.y, transform: `translate(-50%, -50%) rotate(${tip.angle}deg)` }}
+            title={`${Math.round(covered * 100)}% of the road covered`} role="img" aria-label={`Car at ${Math.round(covered * 100)}% of the road`}>
+            <ToyCar />
+          </span>
+        ) : null}
 
         {miles.map((m, k) => {
           const s = stats[k];
@@ -246,7 +272,7 @@ function MilestoneDetail(p: {
             const pct = mine.length ? Math.round((100 * d) / mine.length) : 0;
             return (
               <Link to={"/" + m.slug} className={"md-person" + (pct === 100 ? " full" : "")} key={m.slug}>
-                <span className="pav">{m.initials}</span>
+                <Avatar m={m} className="pav" />
                 <span className="md-pname">{first(m)}{m.slug === p.me ? " (you)" : ""}</span>
                 <span className="md-pbar"><span style={{ width: pct + "%" }} /></span>
                 <span className="md-pnum">{d}/{mine.length}</span>
@@ -281,7 +307,7 @@ function SharedRow({ text, items, me, done }: { text: string; items: Item[]; me?
             <label title={`${first(i.m)}: ${done[i.id] ? "done" : "not yet"}`} key={i.id}>
               <input type="checkbox" data-id={i.id} checked={!!done[i.id]} disabled={!me || me !== i.m.slug}
                 onChange={e => setDone(i.id, e.target.checked)} aria-label={`${text}: ${first(i.m)}`} />
-              <i>{i.m.initials}</i>
+              <i><Avatar m={i.m} className="gav" /></i>
             </label>
           ))}
         </span>
@@ -289,5 +315,33 @@ function SharedRow({ text, items, me, done }: { text: string; items: Item[]; me?
       </div>
       {open && guide ? <GuideView guide={guide} /> : null}
     </div>
+  );
+}
+
+/** A toy wedge-shaped supercar seen from above, pointing right (our own drawing). */
+function ToyCar() {
+  return (
+    <svg viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">
+      <defs>
+        <linearGradient id="carbody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd84a" /><stop offset=".5" stopColor="#f5b800" /><stop offset="1" stopColor="#d99a00" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="32" cy="17" rx="29" ry="13" fill="#0003" />
+      {/* tyres */}
+      <rect x="11" y="1.5" width="11" height="5" rx="2" fill="#1c1714" /><rect x="43" y="2.5" width="10" height="4.5" rx="2" fill="#1c1714" />
+      <rect x="11" y="25.5" width="11" height="5" rx="2" fill="#1c1714" /><rect x="43" y="25" width="10" height="4.5" rx="2" fill="#1c1714" />
+      {/* wedge body */}
+      <path d="M5 9.5 Q5 5 11 5 L46 6 Q60 8.5 62 16 Q60 23.5 46 26 L11 27 Q5 27 5 22.5 Z" fill="url(#carbody)" stroke="#b07c00" strokeWidth=".8" />
+      {/* rear wing and engine vents */}
+      <rect x="2.5" y="6.5" width="4" height="19" rx="1.5" fill="#1c1714" />
+      <path d="M13 11h7M13 14.5h7M13 18h7M13 21.5h7" stroke="#8a6200" strokeWidth="1.1" strokeLinecap="round" />
+      {/* cockpit glass */}
+      <path d="M25 9 L38 9.8 Q44 16 38 22.2 L25 23 Q21.5 16 25 9 Z" fill="#1c1714" />
+      <path d="M36 11 Q40.5 16 36 21" stroke="#9fd3ff" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity=".85" />
+      {/* racing stripe and headlights */}
+      <path d="M44 16 H60" stroke="#d23a24" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M55 9.5 l4 2.5M55 22.5 l4 -2.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }

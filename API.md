@@ -32,6 +32,9 @@ Base path: `/api`. Every request and response body is JSON.
 | GET | `/api/auth/me` | none | `200 { user }` | Yes |
 | GET | `/api/members` | none | `200 Member[]` | No |
 | GET | `/api/members/:slug` | none | `200 Member` | No |
+| GET | `/api/members/:slug/avatar` | none | `200` the image (cached; the URL carries `?v=<avatarVersion>`) or `404` | No |
+| PUT | `/api/members/:slug/avatar` | the image itself: `image/jpeg`, `image/png` or `image/webp`, up to 300 KB (the hub crops and shrinks to 256×256 first) | `200 { avatarVersion }` | Yes, **own profile only** |
+| DELETE | `/api/members/:slug/avatar` | none | `204` (back to initials) | Yes, **own profile only** |
 | GET | `/api/tasks` (optional `?member=slug`) | none | `200 Task[]` | No |
 | PATCH | `/api/tasks/:key` | `{ done: boolean }` | `200 Task` | Yes, **the task's owner only** (403 for anyone else) |
 | GET | `/api/videos` (optional `?member=slug`) | none | `200 Video[]` | No |
@@ -66,7 +69,7 @@ Base path: `/api`. Every request and response body is JSON.
 
 ```ts
 User        { id, name, email, member }                       // passwords are never returned
-Member      { slug, order, name, init, sid, role, lead, feature, models[], branches[], tasks[], claimed }
+Member      { slug, order, name, initials, sid, role, lead, feature, models[], branches[], tasks[], claimed, avatarVersion }
 Task        { key: "joseph-p3", member, order, week: 1–6, text, done, updatedBy?, updatedAt }
 Video       { key: "joseph-w0", member, order, title, meta, url, why, search, status: 0|1|2, youtubeId, pickedTitle?, expectedSec?, durationSec, watchedSec, lastPosition, completedAt?, updatedBy?, updatedAt }
 GitRecord   { member, fe, be, pro, prr, updatedAt }   // fe/be = frontend/backend commits, pro = PRs opened, prr = PRs reviewed & merged

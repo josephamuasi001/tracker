@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from "react-router";
 import MilestoneBoard from "../components/MilestoneBoard";
+import { Avatar, PhotoControls } from "../components/Avatar";
 import { LoginNote, Meter } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, first, gitOk, gitPct, pctOf } from "../lib/logic";
@@ -27,7 +28,7 @@ export default function MemberPage() {
   return (
     <section data-view="member" className="band on"><div className="wrap" id="member">
       <Link className="back" to="/team">← All members</Link>
-      <div className="mhead"><span className="av">{m.initials}</span><div><h1>{m.name}{m.lead ? " 👑" : ""}</h1><p className="lede" style={{ marginTop: 6 }}><span className="tag">{m.role}</span> · Student ID {m.sid}</p></div></div>
+      <div className="mhead"><Avatar m={m} /><div><h1>{m.name}{m.lead ? " 👑" : ""}</h1>{isMe ? <PhotoControls member={m} /> : null}<p className="lede" style={{ marginTop: 6 }}><span className="tag">{m.role}</span> · Student ID {m.sid}</p></div></div>
       {authChecked && !isMe ? (
         <p className="viewonly" role="note">👀 You're viewing <b>{first(m)}'s</b> dashboard. Everyone can see it, but only {first(m)} can tick tasks, record videos or change the Git record.{user ? null : <> <Link to="/login">Log in</Link> to open your own.</>}</p>
       ) : null}

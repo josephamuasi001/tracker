@@ -4,6 +4,7 @@ import { useHub } from "../lib/hub";
 import { shortWhen } from "../lib/time";
 import type { Message } from "../lib/types";
 import { markSeen } from "../components/Notify";
+import { Avatar } from "../components/Avatar";
 
 /** Turns http(s) links in a message into clickable links. */
 export function Linkify({ text }: { text: string }) {
@@ -84,7 +85,7 @@ function Announcements() {
       <div className="annlist">
         {list.length ? list.map(m => (
           <article className="ann" key={m.id}>
-            <header><span className="pav">{initials(m.authorName)}</span><b>{m.authorName}</b><time>{shortWhen(m.createdAt)}</time>
+            <header><Avatar slug={m.author} fallback={initials(m.authorName)} className="pav" /><b>{m.authorName}</b><time>{shortWhen(m.createdAt)}</time>
               {canDelete(m, user?.member, lead) ? <button type="button" className="linkbtn danger" onClick={() => { if (confirm("Delete this announcement?")) void deleteMessage(m.id); }}>Delete</button> : null}
             </header>
             <p><Linkify text={m.text} /></p>

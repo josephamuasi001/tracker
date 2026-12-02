@@ -11,6 +11,8 @@ export interface Member {
   branches: string[];
   tasks: string[];
   claimed: boolean;
+  /** Changes whenever the member uploads a new profile picture; null = no photo (show initials). */
+  avatarVersion?: number | null;
 }
 
 export interface TaskDoc { key: string; member: string; order: number; week: number; text: string; done: boolean }

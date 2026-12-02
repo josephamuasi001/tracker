@@ -4,6 +4,7 @@ import { useHub } from "../lib/hub";
 import { G, gitOk, pctOf, targets } from "../lib/logic";
 import { shortWhen } from "../lib/time";
 import { fmtDur, studyTotals } from "../components/Study";
+import { Avatar } from "../components/Avatar";
 import { Linkify } from "./Chat";
 
 export default function Team() {
@@ -39,7 +40,7 @@ export default function Team() {
             const g = G(git, m.slug), tot = g.fe + g.be;
             return (
               <Link className="mcard" to={"/" + m.slug} key={m.slug}>
-                <span className="av">{m.initials}</span>
+                <Avatar m={m} />
                 <span>
                   <b>{m.name}{m.lead ? " 👑" : ""}{user?.member === m.slug ? <> <span className="tag">You</span></> : null}</b>
                   <span className="meta"> · {m.role}</span>

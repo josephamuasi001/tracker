@@ -40,6 +40,9 @@ export interface Hub extends Data {
   register: (body: { name: string; email: string; password: string; member: string; studentId: string }) => Promise<void>;
   logout: () => void;
   reloadMembers: () => Promise<void>;
+  /** Upload your own profile picture (already resized) / go back to initials. */
+  uploadAvatar: (img: Blob) => Promise<void>;
+  removeAvatar: () => Promise<void>;
   /** Upcoming events (not finished yet), soonest first. */
   events: TeamEvent[];
   createEvent: (e: NewEvent) => Promise<void>;
@@ -229,6 +232,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     ]);
     applyValues(tasks, vids, git, reqs, week.value, start);
     void loadEvents();
+    void reloadMembers().catch(() => {}); // new photos and registrations
     void refreshMessages();
   }, [applyValues]);
 
@@ -272,10 +276,32 @@ export function HubProvider({ children }: { children: ReactNode }) {
     const members = await api<Member[]>("/members");
     const s = structRef.current;
     if (!s) return;
-    // keep Member object identity for items; just refresh "claimed"
-    for (const m of s.members) m.claimed = !!members.find(x => x.slug === m.slug)?.claimed;
-    setStructure({ ...s, members: [...s.members] });
+    // Keep the Member objects (tasks point at them); just refresh "claimed" and the photo version.
+    let changed = false;
+    for (const m of s.members) {
+      const fresh = members.find(x => x.slug === m.slug);
+      const claimed = !!fresh?.claimed, avatarVersion = fresh?.avatarVersion ?? null;
+      if (m.claimed !== claimed || (m.avatarVersion ?? null) !== avatarVersion) { m.claimed = claimed; m.avatarVersion = avatarVersion; changed = true; }
+    }
+    if (changed) setStructure({ ...s, members: [...s.members] });
   }, []);
+
+  const uploadAvatar = useCallback(async (img: Blob) => {
+    const me = userRef.current?.member;
+    if (!me) throw new Error("Log in to change your photo.");
+    let res: Response;
+    try {
+      res = await fetch(`/api/members/${encodeURIComponent(me)}/avatar`, { method: "PUT", headers: { "Content-Type": img.type, Authorization: "Bearer " + (getToken() ?? "") }, body: img });
+    } catch { throw new Error("Can't reach the server. Check your connection."); }
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Upload failed (${res.status})`);
+    await reloadMembers();
+  }, [reloadMembers]);
+  const removeAvatar = useCallback(async () => {
+    const me = userRef.current?.member;
+    if (!me) return;
+    await api(`/members/${encodeURIComponent(me)}/avatar`, { method: "DELETE" });
+    await reloadMembers();
+  }, [reloadMembers]);
 
   const login = useCallback(async (email: string, password: string) => {
     const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } });
@@ -360,10 +386,10 @@ export function HubProvider({ children }: { children: ReactNode }) {
     done: d.done, vs: d.vs, vp: d.vp, git: d.git, cw: d.cw,
     sync, user, authChecked,
     setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
-    events, createEvent, deleteEvent,
+    events, createEvent, deleteEvent, uploadAvatar, removeAvatar,
     guides, milestoneGuides: structure?.settings.milestoneGuides ?? [],
     announcements, chat, postMessage, deleteMessage, refreshMessages,
-  }), [guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
+  }), [uploadAvatar, removeAvatar, guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
