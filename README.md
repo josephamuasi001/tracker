@@ -6,13 +6,21 @@ The shared progress board for DCIT323 Group G27 (Anthropic Vibes), who are build
 
 ## For teammates: how to register
 
-Open the hub link and click **Log in** at the top right, then **Create an account**. Enter your name, an email and a password of at least 8 characters, and pick your own name from the "Which member are you?" list (each member can register only once, so pick carefully). You're logged in straight away, and from then on you can tick checklist items and requirements, move study videos from Not started to Watching to Watched, set the course week on the Roadmap, and update the + / − counters on **your own** Git record. Anyone with the link can view the hub without an account; the controls stay locked with a "Log in to update" note until you log in. Use **Log out** in the top bar on shared computers.
+Open the hub link and click **Log in** at the top right, then **Create an account**. Enter your name, an email, a password of at least 8 characters and **your student ID**, and pick your own name from the "Which member are you?" list. The student ID must match the name you pick, so nobody can take someone else's dashboard by mistake, and you can later log in with your email or your student ID. You're logged in straight away, and from then on you can tick checklist items and requirements, watch your study videos inside the hub, set the course week on the Roadmap, and update the + / − counters on **your own** Git record. Anyone with the link can view the hub without an account; the controls stay locked with a "Log in to update" note until you log in. Use **Log out** in the top bar on shared computers.
 
 ## Meetings and notifications
 
 - **Meetings page** (`/meetings`): join the team meeting room, see who is in it right now, see upcoming events, add an event, and turn on browser reminders.
 - **Notifications:** the 🔔 in the top bar lists events in the next 7 days. A banner shows the next event within 24 hours with a live countdown. With reminders turned on, the browser pops up a notice 15 minutes before an event and when it starts. **Add to calendar** downloads an `.ics` file with a 15-minute alarm for Google Calendar, Outlook or a phone.
 - **Meeting room** (`/meet/team`, members only): camera and mic with mute and unmute, screen sharing (shown large for everyone), gallery view, raised hands, emoji reactions, chat, a participants list, and recording. When someone records, everyone sees a red notice, and the video downloads to the recorder's computer. Shortcuts: Alt+A mute, Alt+V video, Alt+Y hand, Alt+H chat. It's built for small team calls (up to 12 people) and works best in Chrome or Edge.
+
+## Your own dashboard
+
+Everyone can **see** every member's dashboard (tasks, videos, hours watched, Git record), but **only the owner can change it**: ticks, video progress and Git counters are locked on other people's pages, and the server refuses those changes too. Course requirements and the current week stay shared by the whole group.
+
+## Studying inside the hub
+
+Each study video plays in the hub. While it plays in a visible tab, the time is recorded automatically and checked by the server: skipping ahead, speeds above 2× and background tabs don't count, and re-watching a part doesn't count twice. Each video shows **time watched** and **time left**, and becomes **Watched ✓** by itself once 90% has really been watched. For topic searches, the owner picks one YouTube video to follow (the hub checks with YouTube that it's real and playable).
 
 ## Guides, announcements and chat
 

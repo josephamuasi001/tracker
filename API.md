@@ -27,15 +27,16 @@ Base path: `/api`. Every request and response body is JSON.
 | Method | Path | Body | Success response | Auth |
 |---|---|---|---|---|
 | GET | `/api/health` | none | `200 { status: "ok", db: "connected", time }` | No |
-| POST | `/api/auth/register` | `{ name, email, password, member }` | `201 { token, user }` | No |
-| POST | `/api/auth/login` | `{ email, password }` | `200 { token, user }` | No |
+| POST | `/api/auth/register` | `{ name, email, password, member, studentId }` | `201 { token, user }` | No |
+| POST | `/api/auth/login` | `{ email, password }`, where `email` may be your email **or your 8-digit student ID** | `200 { token, user }` | No |
 | GET | `/api/auth/me` | none | `200 { user }` | Yes |
 | GET | `/api/members` | none | `200 Member[]` | No |
 | GET | `/api/members/:slug` | none | `200 Member` | No |
 | GET | `/api/tasks` (optional `?member=slug`) | none | `200 Task[]` | No |
-| PATCH | `/api/tasks/:key` | `{ done: boolean }` | `200 Task` | Yes |
+| PATCH | `/api/tasks/:key` | `{ done: boolean }` | `200 Task` | Yes, **the task's owner only** (403 for anyone else) |
 | GET | `/api/videos` (optional `?member=slug`) | none | `200 Video[]` | No |
-| PATCH | `/api/videos/:key` | `{ status: 0 \| 1 \| 2 }` | `200 Video` | Yes |
+| PUT | `/api/videos/:key/source` | `{ url }`: a YouTube video link, for a topic search | `200 Video` (progress starts again if the video changes) | Yes, **owner only** |
+| POST | `/api/videos/:key/progress` | `{ segments: [[from, to], …], position, duration }` (seconds) | `200 Video` | Yes, **owner only** |
 | GET | `/api/git` | none | `200 GitRecord[]` | No |
 | PATCH | `/api/git/:slug` | any of `{ fe, be, pro, prr }` (whole numbers 0–99) | `200 GitRecord` | Yes, **own record only** |
 | GET | `/api/requirements` | none | `200 Requirement[]` | No |
@@ -56,7 +57,7 @@ Base path: `/api`. Every request and response body is JSON.
 
 ### Validation rules
 
-- **register:** `name` 2–80 characters; `email` must be a valid address and not already registered; `password` at least 8 characters; `member` must be a member slug (`wendy`, `joseph`, `roland`, `gladys`, `marcia`) that doesn't already have an account.
+- **register:** `name` 2–80 characters; `email` must be a valid address and not already registered; `password` at least 8 characters; `member` must be a member slug (`wendy`, `joseph`, `roland`, `gladys`, `marcia`) that doesn't already have an account. `studentId` must be the 8-digit student ID of that member (accounts are ID-specific).
 - **events:** `title` 2–120 characters; `startsAt` an ISO date-time with a time zone, e.g. `2026-12-02T20:00:00Z` (Ghana time is GMT, so 8:00 pm in Accra is `20:00Z`); `durationMinutes` 0–1440 (default 60); `kind` is `meeting`, `deadline` or `other`; `room` uses lower-case letters, numbers and dashes (default `team`).
 - **POST, PATCH and PUT bodies** reject unknown fields.
 
@@ -66,7 +67,7 @@ Base path: `/api`. Every request and response body is JSON.
 User        { id, name, email, member }                       // passwords are never returned
 Member      { slug, order, name, init, sid, role, lead, feature, models[], branches[], tasks[], claimed }
 Task        { key: "joseph-p3", member, order, week: 1–6, text, done, updatedBy?, updatedAt }
-Video       { key: "joseph-w0", member, order, title, meta, url, why, search, status: 0|1|2, updatedBy?, updatedAt }
+Video       { key: "joseph-w0", member, order, title, meta, url, why, search, status: 0|1|2, youtubeId, pickedTitle?, expectedSec?, durationSec, watchedSec, lastPosition, completedAt?, updatedBy?, updatedAt }
 GitRecord   { member, fe, be, pro, prr, updatedAt }   // fe/be = frontend/backend commits, pro = PRs opened, prr = PRs reviewed & merged
 Requirement { key: "req-crud", order, text, done, updatedBy?, updatedAt }
 TeamEvent   { id, title, details, startsAt, durationMinutes, kind, online, room, createdBy, createdAt, updatedAt }
@@ -80,7 +81,7 @@ Message     { id, kind: "announcement" | "chat", text, author, authorName, creat
 ```bash
 # Register (returns a token)
 curl -X POST https://<host>/api/auth/register -H "Content-Type: application/json" \
-  -d '{"name":"Joseph Amuasi","email":"joseph@example.com","password":"a-good-password","member":"joseph"}'
+  -d '{"name":"Joseph Amuasi","email":"joseph@example.com","password":"a-good-password","member":"joseph","studentId":"22398083"}'
 
 # Tick a checklist item
 curl -X PATCH https://<host>/api/tasks/joseph-p0 -H "Authorization: Bearer $TOKEN" \
@@ -94,6 +95,16 @@ curl -X PATCH https://<host>/api/git/joseph -H "Authorization: Bearer $TOKEN" \
 curl -X PUT https://<host>/api/settings/currentWeek -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"value":7}'
 ```
+
+## Video watch tracking
+
+Videos play inside the hub (YouTube's embedded player), and watch time is recorded automatically:
+
+- While a video plays **in a visible tab**, the browser notes once a second how far playback moved. Jumps (seeking), speeds above **2×** and background tabs don't count.
+- About every 10 seconds, and on pause or when leaving, it sends those parts as `segments` to `POST /api/videos/:key/progress`.
+- The server checks every report: only the owner can send it; `duration` must match the course video's known length (within 3 min or 5%) and must not change between reports; and the new seconds claimed can't be more than 2× the real time since the last accepted report, plus 4 s (otherwise `429`). Parts already watched aren't counted twice.
+- `watchedSec` is the total of the watched parts. `status` becomes 1 once anything is watched, and **2 (watched) automatically at 90%**. It can't be set by hand.
+- Topic searches start with `youtubeId: null`. The owner picks a video with `PUT /api/videos/:key/source`, and the server checks with YouTube (oEmbed) that it exists and can be embedded.
 
 ## Meeting room (WebSocket)
 
