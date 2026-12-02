@@ -57,6 +57,8 @@ export class MeetingClient {
   screen: MediaStreamTrack | null = null;
   /** What your own tile shows: your camera (not your shared screen). */
   camView: MediaStream | null = null;
+  /** Your shared screen, so you can see what everyone else sees. */
+  screenView: MediaStream | null = null;
   version = 0;
 
   private socket: Socket;
@@ -283,6 +285,7 @@ export class MeetingClient {
       t.contentHint = "detail";
       t.onended = () => this.stopShare();
       this.screen = t;
+      this.screenView = new MediaStream([t]);
       this.state.sharing = true;
       this.replace("video");
       this.sendState();
@@ -294,6 +297,7 @@ export class MeetingClient {
     this.screen.onended = null;
     this.screen.stop();
     this.screen = null;
+    this.screenView = null;
     this.state.sharing = false;
     this.replace("video");
     this.sendState();
@@ -322,6 +326,7 @@ export class MeetingClient {
     for (const t of [this.mic, this.cam, this.screen]) t?.stop();
     this.mic = this.cam = this.screen = null;
     this.camView = null;
+    this.screenView = null;
     this.peers.clear();
     this.changed();
   }

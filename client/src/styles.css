@@ -335,3 +335,65 @@ nav.views .bell{font-size:19px;padding:10px 12px;position:relative}
 #root:has(.meet) main{min-height:0;display:flex;flex-direction:column}
 /* With Meetings and the bell added, tighten the nav a little so it stays on one line on laptops. */
 @media(max-width:1440px){nav.views{gap:2px}nav.views a,nav.views .navbtn{padding:10px 11px}nav.views .bell{padding:10px 8px}}
+
+/* ---- Task and milestone guides ---- */
+.chkrow{border-bottom:1px solid var(--line)}
+.chkrow .chk{border-bottom:0;flex:1}
+.chkline{display:flex;align-items:flex-start;gap:6px}
+.gbtn{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--pepper);font:800 13px "Nunito Sans";border-radius:99px;padding:0 12px;min-height:34px;margin:6px 0;cursor:pointer;white-space:nowrap}
+.gbtn:hover{border-color:var(--pepper)}
+.gbtn[aria-expanded=true]{background:var(--palm-soft);border-color:var(--palm);color:var(--ink)}
+.mtoggle{margin:0 0 6px}
+.mile .gbtn{justify-self:start;margin:4px 0 0;min-height:32px}
+.grp .gbtn{margin:8px 0 0}
+.guide{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--palm);border-radius:12px;padding:10px 14px 12px;margin:2px 0 12px;font-size:15px}
+.guide ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.guide li::marker{font-weight:800;color:var(--pepper)}
+.guide code{font-size:.88em;overflow-wrap:anywhere}
+.gdone{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+.gdone b{color:var(--ok)}
+.gtip{margin:6px 0 0;color:var(--soft)}
+.ggoal{margin:0 0 8px}
+.mguide{border-left-color:var(--pepper)}
+.mileguide{margin-top:16px}
+.mileguide .guide{background:var(--bg);margin:10px 0 0}
+.wcol .guide{font-size:14px;padding:8px 10px}.wcol .guide ol{padding-left:18px}
+.wcol .chkrow .chk{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px}
+.wcol .chkline{flex-direction:column;gap:0}.wcol .chkline .gbtn{margin:0 0 8px 34px;min-height:30px}
+
+/* ---- Announcements and team chat ---- */
+nav.views a.chatlink{position:relative}
+.annstrip{border:2px solid var(--palm);background:var(--palm-soft);border-radius:18px;padding:12px 18px;margin:0 0 24px}
+.annhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.annhead a{font-weight:800;color:var(--pepper);text-decoration:none}
+.annstrip p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.annmeta{display:block;font-size:13px;font-weight:700;color:var(--soft)}
+.chatcols{margin-top:24px}
+.annform{max-width:none;margin:0 0 16px;gap:10px}
+.annlist{display:grid;gap:10px}
+.ann{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg)}
+.ann header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ann header time{font-size:13px;color:var(--soft)}
+.ann header .linkbtn{margin-left:auto;min-height:32px;font-size:13px}
+.ann p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ann a,.tmsg a,.annstrip a{color:var(--pepper)}
+.tchat{display:flex;flex-direction:column;min-height:420px}
+.tthread{flex:1;max-height:min(60vh,560px);min-height:260px;overflow-y:auto;display:grid;gap:8px;align-content:start;padding:4px 2px 8px}
+.tday{text-align:center;font-size:12px;font-weight:800;color:var(--soft);margin:8px 0 2px}
+.tmsg{max-width:85%;background:var(--bg);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:6px 12px 8px;justify-self:start}
+.tmsg.me{justify-self:end;margin-left:auto;background:var(--palm-soft);border-color:var(--palm);border-radius:14px 14px 4px 14px}
+.tmeta{display:flex;align-items:center;gap:6px;font-size:13px}.tmeta time{color:var(--soft)}
+.tmsg p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tdel{margin-left:auto;border:0;background:none;color:var(--soft);font-size:18px;width:28px;height:28px;border-radius:50%;cursor:pointer}
+.tdel:hover{background:var(--line)}
+.tform{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+.tform textarea{flex:1;font:600 15px "Nunito Sans";border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;resize:vertical;min-height:44px}
+.tform textarea:focus-visible{outline:3px solid var(--palm);outline-offset:2px}
+.bellitem.ann{border-left:3px solid var(--palm);padding-left:10px}
+.anntext{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---- Your own shared screen in the meeting ---- */
+.selfspot{flex-direction:column;gap:8px}
+.sharebar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;background:#1f7a4a;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px}
+.sharebar span{flex:1 1 260px}
+.sharebar .btn{background:#fff;color:#1f7a4a}

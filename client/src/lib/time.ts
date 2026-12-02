@@ -62,3 +62,12 @@ export function downloadIcs(e: TeamEvent) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** "3:05 pm" (today, when `compact`), "Today, 3:05 pm", "Yesterday, 9:10 am" or "Wed 2 Dec, 3:05 pm". */
+export function shortWhen(iso: string, compact = false, now = new Date()) {
+  const d = new Date(iso);
+  const day = dayKey(d);
+  if (day === dayKey(now)) return compact ? timeOf(d) : `Today, ${timeOf(d)}`;
+  if (day === dayKey(new Date(now.getTime() - 86_400_000))) return `Yesterday, ${timeOf(d)}`;
+  return `${dateFmt.format(d)}, ${timeOf(d)}`;
+}

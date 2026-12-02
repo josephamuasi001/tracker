@@ -123,7 +123,7 @@ function Tile(p: TileProps) {
     <div className={"mtile" + (p.big ? " mbig" : "")} data-peer={p.id}>
       <video ref={ref} autoPlay playsInline className={(p.mirror ? "mirror " : "") + (p.showVideo ? "" : "off")} />
       {!p.showVideo ? <div className="mav"><span>{p.initials}</span></div> : null}
-      <div className="mname">{p.mic ? null : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self ? " (you)" : ""}</div>
+      <div className="mname">{p.mic ? null : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self && !p.big ? " (you)" : ""}</div>
       {p.hand ? <div className="mhand" title="Hand raised" aria-label="Hand raised">✋</div> : null}
       {p.sharing && !p.big ? <div className="mshare">Sharing screen</div> : null}
       {connecting ? <div className="mconn">{p.conn === "failed" ? "Connection failed, retrying…" : "Connecting…"}</div> : null}
@@ -233,6 +233,7 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
 
   // What the recorder draws (kept fresh on every render).
   tilesRef.current = [
+    ...(s.sharing ? [{ video: videos.current.get("self-screen") ?? null, name: (user?.name ?? "You") + " (screen)", initials: self.initials, showVideo: true, mic: s.mic, hand: false, spotlight: true, mirror: false }] : []),
     ...(sharer ? [{ video: videos.current.get(sharer.id) ?? null, name: sharer.name + " (screen)", initials: sharer.initials, showVideo: true, mic: sharer.mic, hand: sharer.hand, spotlight: true, mirror: false }] : []),
     { video: videos.current.get("self") ?? null, name: self.name, initials: self.initials, showVideo: self.showVideo, mic: s.mic, hand: s.hand, spotlight: false, mirror: true },
     ...galleryPeers.map(p => ({ video: videos.current.get(p.id) ?? null, name: p.name, initials: p.initials, showVideo: p.cam || p.sharing, mic: p.mic, hand: p.hand, spotlight: false, mirror: false })),
@@ -266,7 +267,13 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
               <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} big reaction={reactions[sharer.id]} onVideo={onVideo} />
             </div>
           ) : s.sharing ? (
-            <div className="spotlight"><div className="mtile mbig selfshare"><div><b>You're sharing your screen</b><p>Everyone in the meeting can see it.</p><button type="button" className="btn" onClick={() => client.stopShare()}>Stop sharing</button></div></div></div>
+            <div className="spotlight selfspot">
+              <div className="sharebar" role="status">
+                <span><b>● You're sharing your screen.</b> Everyone sees what's shown below. Tip: share a window or tab, not your whole screen, to avoid a mirror effect.</span>
+                <button type="button" className="btn sm" onClick={() => client.stopShare()}>Stop sharing</button>
+              </div>
+              <Tile id="self-screen" stream={client.screenView} self showVideo name="Your screen (what everyone sees)" initials={self.initials} mic={s.mic} hand={false} sharing big onVideo={onVideo} />
+            </div>
           ) : null}
           <div className={"gallery n" + Math.min(count, 9)}>
             <Tile {...self} reaction={reactions.self} onVideo={onVideo} />

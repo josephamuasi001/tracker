@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, getToken, setToken } from "./api";
 import type {
-  GitCounts, GitDoc, GitKey, GitTargets, Item, Member, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc,
+  GitCounts, GitDoc, GitKey, GitTargets, Guide, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc,
 } from "./types";
 
 const POLL_MS = 10_000;
@@ -39,6 +39,16 @@ export interface Hub extends Data {
   events: TeamEvent[];
   createEvent: (e: NewEvent) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
+  /** Step-by-step guide for each task (by task id) and each milestone (by index). */
+  guides: Record<string, Guide>;
+  milestoneGuides: MilestoneGuide[];
+  /** Latest announcements (oldest first) — public. */
+  announcements: Message[];
+  /** Latest team chat messages (oldest first) — logged-in members only. */
+  chat: Message[];
+  postMessage: (kind: Message["kind"], text: string) => Promise<void>;
+  deleteMessage: (id: string) => Promise<void>;
+  refreshMessages: () => Promise<void>;
 }
 
 const Ctx = createContext<Hub | null>(null);
@@ -82,7 +92,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const inflight = useRef(new Set<string>());
   const settledAt = useRef(new Map<string, number>());
 
-  const logoutLocal = useCallback(() => { setToken(null); setUser(null); }, []);
+  const logoutLocal = useCallback(() => { setToken(null); setUser(null); setChat([]); }, []);
 
   const write = useCallback(async (key: string) => {
     if (inflight.current.has(key)) return;
@@ -137,6 +147,28 @@ export function HubProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [events, setEvents] = useState<TeamEvent[]>([]);
+  const [guides, setGuides] = useState<Record<string, Guide>>({});
+  const [announcements, setAnnouncements] = useState<Message[]>([]);
+  const [chat, setChat] = useState<Message[]>([]);
+  const same = <T,>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
+  const refreshMessages = useCallback(async () => {
+    try {
+      const a = await api<Message[]>("/messages?kind=announcement&limit=30");
+      setAnnouncements(prev => (same(prev, a) ? prev : a));
+      if (getToken()) {
+        const c = await api<Message[]>("/messages?kind=chat&limit=100");
+        setChat(prev => (same(prev, c) ? prev : c));
+      } else setChat(prev => (prev.length ? [] : prev));
+    } catch { /* the status line already reports connection problems */ }
+  }, []);
+  const postMessage = useCallback(async (kind: Message["kind"], text: string) => {
+    await api("/messages", { method: "POST", body: { kind, text } });
+    await refreshMessages();
+  }, [refreshMessages]);
+  const deleteMessage = useCallback(async (id: string) => {
+    await api(`/messages/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await refreshMessages();
+  }, [refreshMessages]);
   const loadEvents = useCallback(async () => {
     try {
       const list = await api<TeamEvent[]>("/events?upcoming=true");
@@ -175,6 +207,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
     setStructure(s);
     applyValues(tasks, vids, git, reqs, settings.currentWeek, start);
     void loadEvents();
+    void refreshMessages();
+    api<Record<string, Guide>>("/guides").then(setGuides).catch(() => {});
   }, [applyValues]);
 
   const poll = useCallback(async () => {
@@ -185,6 +219,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     ]);
     applyValues(tasks, vids, git, reqs, week.value, start);
     void loadEvents();
+    void refreshMessages();
   }, [applyValues]);
 
   useEffect(() => {
@@ -234,13 +269,13 @@ export function HubProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } });
-    setToken(r.token); setUser(r.user); errorUntil.current = 0;
-  }, []);
+    setToken(r.token); setUser(r.user); errorUntil.current = 0; void refreshMessages();
+  }, [refreshMessages]);
   const register = useCallback(async (body: { name: string; email: string; password: string; member: string }) => {
     const r = await api<{ token: string; user: User }>("/auth/register", { method: "POST", body });
-    setToken(r.token); setUser(r.user); errorUntil.current = 0;
+    setToken(r.token); setUser(r.user); errorUntil.current = 0; void refreshMessages();
     void reloadMembers().catch(() => {});
-  }, [reloadMembers]);
+  }, [reloadMembers, refreshMessages]);
 
   /* ---------- actions (update the UI immediately, then save) ---------- */
   const userRef = useRef(user);
@@ -295,7 +330,9 @@ export function HubProvider({ children }: { children: ReactNode }) {
     sync, user, authChecked,
     setDone, cycleVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
     events, createEvent, deleteEvent,
-  }), [structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
+    guides, milestoneGuides: structure?.settings.milestoneGuides ?? [],
+    announcements, chat, postMessage, deleteMessage, refreshMessages,
+  }), [guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

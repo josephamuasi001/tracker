@@ -12,6 +12,7 @@ import Designs from "./pages/Designs";
 import { Login, Register } from "./pages/Auth";
 import Meetings from "./pages/Meetings";
 import Meet from "./pages/Meet";
+import Chat from "./pages/Chat";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -27,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
             <Route path="meetings" element={<Meetings />} />
+            <Route path="chat" element={<Chat />} />
             <Route path="meet" element={<Meet />} />
             <Route path="meet/:room" element={<Meet />} />
             <Route path=":slug" element={<MemberPage />} />

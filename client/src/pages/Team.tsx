@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { Meter, SyncLine } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, gitOk, pctOf, targets } from "../lib/logic";
+import { shortWhen } from "../lib/time";
+import { Linkify } from "./Chat";
 
 export default function Team() {
   const { members, items, videos, miles, done, vs, git, cw, GT, user, ready } = useHub();
@@ -15,6 +17,7 @@ export default function Team() {
 
   return (
     <section data-view="team" className="band on"><div className="wrap">
+      <AnnouncementStrip />
       <div className="hero">
         <div>
           <h1>Who's cooking what for Choply</h1>
@@ -63,5 +66,20 @@ export default function Team() {
       </div>
       <Link className="cta" to="/designs"><h3>See how Choply's pages will look</h3><span>Home · Restaurants · Menu · Cart · Tracking · Log in →</span></Link>
     </div></section>
+  );
+}
+
+/** The latest announcements (last 14 days), shown above everything else on the Team page. */
+function AnnouncementStrip() {
+  const { announcements } = useHub();
+  const recent = [...announcements].reverse().filter(a => Date.now() - new Date(a.createdAt).getTime() < 14 * 86_400_000).slice(0, 2);
+  if (!recent.length) return null;
+  return (
+    <div className="annstrip" role="region" aria-label="Announcements">
+      <div className="annhead"><b>📣 Announcements</b><Link to="/chat">See all and post →</Link></div>
+      {recent.map(a => (
+        <p key={a.id}><span className="annmeta">{a.authorName} · {shortWhen(a.createdAt)}</span><Linkify text={a.text} /></p>
+      ))}
+    </div>
   );
 }

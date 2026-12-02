@@ -10,6 +10,8 @@ import git from "./routes/git";
 import requirements from "./routes/requirements";
 import settings from "./routes/settings";
 import events from "./routes/events";
+import messages from "./routes/messages";
+import guides from "./routes/guides";
 import { roomsSummary } from "./meet/socket";
 import { errorHandler, notFound } from "./middleware/error";
 
@@ -35,6 +37,8 @@ export function createApp() {
   api.use("/requirements", requirements);
   api.use("/settings", settings);
   api.use("/events", events);
+  api.use("/messages", messages);
+  api.use("/guides", guides);
   api.get("/meet/rooms", (_req, res) => { res.json(roomsSummary()); });
   api.use(notFound);
   app.use("/api", api);

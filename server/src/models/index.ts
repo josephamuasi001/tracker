@@ -6,3 +6,4 @@ export * from "./GitRecord";
 export * from "./Requirement";
 export * from "./Setting";
 export * from "./TeamEvent";
+export * from "./Message";

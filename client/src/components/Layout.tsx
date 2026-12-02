@@ -2,14 +2,15 @@ import { useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useHub } from "../lib/hub";
 import { first } from "../lib/logic";
-import { EventBanner, NotifyBell, useReminders } from "./Notify";
+import { EventBanner, NotifyBell, useReminders, useUnread } from "./Notify";
 
-const VIEWS = ["team", "roadmap", "requirements", "designs", "meetings"] as const;
+const VIEWS = ["team", "roadmap", "requirements", "designs", "meetings", "chat"] as const;
 
 export default function Layout() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const { user, logout, members } = useHub();
+  const { user, logout, members, chat } = useHub();
+  const unreadChat = useUnread("chat", chat, user?.member);
   useReminders();
 
   // Old hub links used #team, #roadmap, #joseph…; send them to the matching route.
@@ -36,6 +37,7 @@ export default function Layout() {
           <Link to="/requirements" aria-current={active === "requirements" ? "page" : undefined}>Requirements</Link>
           <Link to="/designs" aria-current={active === "designs" ? "page" : undefined}>Page designs</Link>
           <Link to="/meetings" aria-current={active === "meetings" ? "page" : undefined}>Meetings</Link>
+          <Link to="/chat" className="chatlink" aria-current={active === "chat" ? "page" : undefined} aria-label={`Chat${unreadChat ? `, ${unreadChat} new` : ""}`}>Chat{unreadChat && active !== "chat" ? <span className="badge">{unreadChat}</span> : null}</Link>
           <NotifyBell />
           {user ? (
             <>

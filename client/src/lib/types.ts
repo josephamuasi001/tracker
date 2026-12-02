@@ -26,6 +26,7 @@ export interface Settings {
   milestones: [string, string][];
   modelsTable: [string, string, string][];
   gitTargets: GitTargets;
+  milestoneGuides?: MilestoneGuide[];
 }
 export interface GitTargets { fe: number; be: number; total: number; pro: number; prr: number }
 export type GitCounts = { fe: number; be: number; pro: number; prr: number };
@@ -49,3 +50,16 @@ export interface TeamEvent {
   createdBy: string;
 }
 export type NewEvent = Pick<TeamEvent, "title" | "details" | "startsAt" | "durationMinutes" | "kind" | "online" | "room">;
+
+/** Step-by-step instructions for a task. Text in `backticks` is shown as code. */
+export interface Guide { steps: string[]; doneWhen: string; tip?: string }
+export interface MilestoneGuide extends Guide { goal: string }
+
+export interface Message {
+  id: string;
+  kind: "announcement" | "chat";
+  text: string;
+  author: string; // member slug
+  authorName: string;
+  createdAt: string;
+}
