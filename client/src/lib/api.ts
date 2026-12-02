@@ -11,7 +11,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; keepalive?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = getToken();
   if (token) headers.Authorization = "Bearer " + token;
@@ -22,6 +22,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       method: init.method ?? "GET",
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      keepalive: init.keepalive, // lets the last progress report finish when the page closes
     });
   } catch {
     throw new ApiError(0, "Can't reach the server. Check your connection.");

@@ -17,7 +17,10 @@ export interface TaskDoc { key: string; member: string; order: number; week: num
 export interface VideoDoc {
   key: string; member: string; order: number; title: string; meta: string; url: string;
   why: string; search: boolean; status: 0 | 1 | 2;
+  /** In-hub watching: the video that plays, its length and how much has really been watched (seconds). */
+  youtubeId: string | null; pickedTitle?: string; expectedSec?: number; durationSec: number; watchedSec: number; lastPosition: number; completedAt?: string;
 }
+export type VideoProgress = Pick<VideoDoc, "status" | "youtubeId" | "pickedTitle" | "durationSec" | "watchedSec" | "lastPosition" | "completedAt">;
 export interface GitDoc { member: string; fe: number; be: number; pro: number; prr: number }
 export interface RequirementDoc { key: string; order: number; text: string; done: boolean }
 export interface Settings {

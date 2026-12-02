@@ -14,6 +14,7 @@ import { connectDb } from "../db";
 import { GitRecord, Member, Requirement, Setting, Task, TeamEvent, User, Video } from "../models";
 import { CURRENT_WEEK, EVENTS, GT, M, MILES, MODELS, PH, REQS } from "./data";
 import { guideFor, MILESTONE_GUIDES } from "./guides";
+import { lengthFromMeta, youtubeIdFrom } from "../lib/watch";
 
 async function seed() {
   const resetUsers = process.argv.includes("--reset-users");
@@ -24,7 +25,9 @@ async function seed() {
   const prev = keep
     ? {
         tasks: await Task.find({ done: true }).select("member text updatedBy -_id").lean(),
-        videos: await Video.find({ status: { $gt: 0 } }).select("member title status updatedBy -_id").lean(),
+        // Real watch progress (manual "Watched" clicks from before tracking aren't kept: completion is earned now).
+        videos: await Video.find({ $or: [{ watchedSec: { $gt: 0 } }, { search: true, youtubeId: { $ne: null } }] })
+          .select("member title youtubeId pickedTitle durationSec segments watchedSec lastPosition status completedAt updatedBy -_id").lean(),
         reqs: await Requirement.find({ done: true }).select("key updatedBy -_id").lean(),
         git: await GitRecord.find().select("member fe be pro prr -_id").lean(),
         week: (await Setting.findOne({ key: "currentWeek" }).lean())?.value as number | undefined,
@@ -56,6 +59,8 @@ async function seed() {
       m.study.map((x, i) => ({
         key: `${m.id}-w${i}`, member: m.id, order: i, title: x.t, meta: x.m, url: x.u,
         why: x.why ?? "", search: !!x.search, status: 0,
+        // Course videos play in the hub straight away; topic searches wait for the owner to pick a video.
+        youtubeId: x.search ? null : youtubeIdFrom(x.u), expectedSec: x.search ? undefined : lengthFromMeta(x.m),
       }))
     )
   );
@@ -80,7 +85,15 @@ async function seed() {
   if (prev) {
     let t = 0, v = 0, r = 0;
     for (const x of prev.tasks) t += (await Task.updateOne({ member: x.member, text: x.text }, { done: true, updatedBy: x.updatedBy })).modifiedCount;
-    for (const x of prev.videos) v += (await Video.updateOne({ member: x.member, title: x.title }, { status: x.status, updatedBy: x.updatedBy })).modifiedCount;
+    for (const x of prev.videos) {
+      const { member, title, ...progress } = x;
+      const target = await Video.findOne({ member, title });
+      // Keep a picked video only on topic searches; course videos keep their fixed video.
+      if (target && (target.search || !progress.youtubeId || progress.youtubeId === target.youtubeId)) {
+        if (!target.search) { delete (progress as Record<string, unknown>).youtubeId; delete (progress as Record<string, unknown>).pickedTitle; }
+        v += (await Video.updateOne({ _id: target._id }, progress)).modifiedCount;
+      }
+    }
     for (const x of prev.reqs) r += (await Requirement.updateOne({ key: x.key }, { done: true, updatedBy: x.updatedBy })).modifiedCount;
     for (const x of prev.git) await GitRecord.updateOne({ member: x.member }, { fe: x.fe, be: x.be, pro: x.pro, prr: x.prr });
     const lost = prev.tasks.length - t;

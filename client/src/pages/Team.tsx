@@ -3,10 +3,11 @@ import { Meter, SyncLine } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, gitOk, pctOf, targets } from "../lib/logic";
 import { shortWhen } from "../lib/time";
+import { fmtDur, studyTotals } from "../components/Study";
 import { Linkify } from "./Chat";
 
 export default function Team() {
-  const { members, items, videos, miles, done, vs, git, cw, GT, user, ready } = useHub();
+  const { members, items, videos, miles, done, vp, git, cw, GT, user, ready } = useHub();
   const T = targets(cw);
   const p = pctOf(items, done);
   const nm = miles.findIndex((_x, k) => pctOf(items.filter(i => i.w === k + 1), done) < 100);
@@ -34,7 +35,7 @@ export default function Team() {
             const mine = items.filter(i => i.m.slug === m.slug);
             const mp = pctOf(mine, done);
             const vids = videos[m.slug] ?? [];
-            const vc = vids.filter(x => (vs[x.key] || 0) === 2).length;
+            const st = studyTotals(vids, vp);
             const g = G(git, m.slug), tot = g.fe + g.be;
             return (
               <Link className="mcard" to={"/" + m.slug} key={m.slug}>
@@ -44,7 +45,7 @@ export default function Team() {
                   <span className="meta"> · {m.role}</span>
                   <Meter pct={mp} />
                   <span className="meta">
-                    <span>{"Videos " + vc + "/" + vids.length}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/" + GT.total + " commits, " + g.pro + "/" + GT.pro + " PRs, " + g.prr + "/" + GT.prr + " merged"}</span>
+                    <span>{"Videos " + st.done + "/" + st.total + (st.watched ? " · " + fmtDur(st.watched) + " watched" : "")}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/" + GT.total + " commits, " + g.pro + "/" + GT.pro + " PRs, " + g.prr + "/" + GT.prr + " merged"}</span>
                   </span>
                 </span>
                 <span className="pct">{mp}%</span>

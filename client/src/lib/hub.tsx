@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, getToken, setToken } from "./api";
 import type {
-  GitCounts, GitDoc, GitKey, GitTargets, Guide, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc,
+  GitCounts, GitDoc, GitKey, GitTargets, Guide, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc, VideoProgress,
 } from "./types";
 
 const POLL_MS = 10_000;
@@ -10,6 +10,7 @@ const LIVE = "Live: everyone in the group sees the same progress.";
 interface Data {
   done: Record<string, boolean>; // task and requirement ticks, keyed by the reference ids
   vs: Record<string, number>; // video status, keyed by video id
+  vp: Record<string, VideoProgress>; // real watch progress, keyed by video id
   git: Record<string, GitCounts>; // keyed by member slug
   cw: number; // current course week, 0 = not set
 }
@@ -28,11 +29,14 @@ export interface Hub extends Data {
   user: User | null;
   authChecked: boolean;
   setDone: (id: string, value: boolean) => void;
-  cycleVideo: (id: string) => void;
+  /** Send real playback from the in-hub player (owner only); returns the saved progress. */
+  saveVideoProgress: (id: string, body: { segments: [number, number][]; position: number; duration: number }, keepalive?: boolean) => Promise<VideoProgress>;
+  /** Pick the YouTube video to watch for a topic search (owner only). */
+  pickVideo: (id: string, url: string) => Promise<void>;
   bumpGit: (slug: string, k: GitKey, d: number) => void;
   setWeek: (n: number) => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (body: { name: string; email: string; password: string; member: string }) => Promise<void>;
+  register: (body: { name: string; email: string; password: string; member: string; studentId: string }) => Promise<void>;
   logout: () => void;
   reloadMembers: () => Promise<void>;
   /** Upcoming events (not finished yet), soonest first. */
@@ -77,7 +81,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [authChecked, setAuthChecked] = useState(false);
 
   // Mutable source of truth (like the reference's globals); rerender() after changing it.
-  const data = useRef<Data>({ done: {}, vs: {}, git: {}, cw: 0 });
+  const data = useRef<Data>({ done: {}, vs: {}, vp: {}, git: {}, cw: 0 });
   const structRef = useRef<Structure | null>(null);
   const errorUntil = useRef(0);
 
@@ -139,10 +143,15 @@ export function HubProvider({ children }: { children: ReactNode }) {
       done[t.key] = isLocal(k, start) ? !!d.done[t.key] : t.done;
     }
     const vs: Record<string, number> = {};
-    for (const v of vids) vs[v.key] = isLocal("video:" + v.key, start) ? d.vs[v.key] ?? 0 : v.status;
+    const vp: Record<string, VideoProgress> = {};
+    for (const v of vids) {
+      const local = isLocal("video:" + v.key, start) && d.vp[v.key];
+      vp[v.key] = local ? d.vp[v.key] : { status: v.status, youtubeId: v.youtubeId, pickedTitle: v.pickedTitle, durationSec: v.durationSec, watchedSec: v.watchedSec, lastPosition: v.lastPosition, completedAt: v.completedAt };
+      vs[v.key] = vp[v.key].status;
+    }
     const g: Record<string, GitCounts> = {};
     for (const r of git) g[r.member] = isLocal("git:" + r.member, start) && d.git[r.member] ? d.git[r.member] : { fe: r.fe, be: r.be, pro: r.pro, prr: r.prr };
-    data.current = { done, vs, git: g, cw: isLocal("week", start) ? d.cw : cw };
+    data.current = { done, vs, vp, git: g, cw: isLocal("week", start) ? d.cw : cw };
     rerender();
   }, []);
 
@@ -271,7 +280,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     const r = await api<{ token: string; user: User }>("/auth/login", { method: "POST", body: { email, password } });
     setToken(r.token); setUser(r.user); errorUntil.current = 0; void refreshMessages();
   }, [refreshMessages]);
-  const register = useCallback(async (body: { name: string; email: string; password: string; member: string }) => {
+  const register = useCallback(async (body: { name: string; email: string; password: string; member: string; studentId: string }) => {
     const r = await api<{ token: string; user: User }>("/auth/register", { method: "POST", body });
     setToken(r.token); setUser(r.user); errorUntil.current = 0; void refreshMessages();
     void reloadMembers().catch(() => {});
@@ -284,19 +293,29 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const setDone = useCallback((id: string, value: boolean) => {
     if (!userRef.current) return;
     const isReq = !!structRef.current?.reqKeys.has(id);
+    // Checklists are personal: only the owner can tick their own tasks (the server checks this too).
+    if (!isReq && structRef.current?.items.find(i => i.id === id)?.m.slug !== userRef.current.member) return;
     data.current = { ...data.current, done: { ...data.current.done, [id]: value } };
     rerender();
     push((isReq ? "req:" : "task:") + id, () =>
       api(`/${isReq ? "requirements" : "tasks"}/${encodeURIComponent(id)}`, { method: "PATCH", body: { done: value } }));
   }, [push]);
 
-  const cycleVideo = useCallback((id: string) => {
-    if (!userRef.current) return;
-    const n = ((data.current.vs[id] || 0) + 1) % 3;
-    data.current = { ...data.current, vs: { ...data.current.vs, [id]: n } };
+  const storeVideo = useCallback((id: string, doc: VideoDoc) => {
+    const p: VideoProgress = { status: doc.status, youtubeId: doc.youtubeId, pickedTitle: doc.pickedTitle, durationSec: doc.durationSec, watchedSec: doc.watchedSec, lastPosition: doc.lastPosition, completedAt: doc.completedAt };
+    data.current = { ...data.current, vp: { ...data.current.vp, [id]: p }, vs: { ...data.current.vs, [id]: p.status } };
+    settledAt.current.set("video:" + id, Date.now()); // a poll that started earlier mustn't undo this
     rerender();
-    push("video:" + id, () => api(`/videos/${encodeURIComponent(id)}`, { method: "PATCH", body: { status: n } }));
-  }, [push]);
+    return p;
+  }, []);
+  const saveVideoProgress = useCallback(async (id: string, body: { segments: [number, number][]; position: number; duration: number }, keepalive = false) => {
+    const doc = await api<VideoDoc>(`/videos/${encodeURIComponent(id)}/progress`, { method: "POST", body, keepalive });
+    return storeVideo(id, doc);
+  }, [storeVideo]);
+  const pickVideo = useCallback(async (id: string, url: string) => {
+    const doc = await api<VideoDoc>(`/videos/${encodeURIComponent(id)}/source`, { method: "PUT", body: { url } });
+    storeVideo(id, doc);
+  }, [storeVideo]);
 
   const bumpGit = useCallback((slug: string, k: GitKey, d: number) => {
     if (userRef.current?.member !== slug) return;
@@ -326,13 +345,13 @@ export function HubProvider({ children }: { children: ReactNode }) {
     miles: structure?.settings.milestones ?? [],
     modelsTable: structure?.settings.modelsTable ?? [],
     GT: structure?.settings.gitTargets ?? { fe: 3, be: 3, total: 8, pro: 2, prr: 1 },
-    done: d.done, vs: d.vs, git: d.git, cw: d.cw,
+    done: d.done, vs: d.vs, vp: d.vp, git: d.git, cw: d.cw,
     sync, user, authChecked,
-    setDone, cycleVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
+    setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
     events, createEvent, deleteEvent,
     guides, milestoneGuides: structure?.settings.milestoneGuides ?? [],
     announcements, chat, postMessage, deleteMessage, refreshMessages,
-  }), [guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
+  }), [guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
