@@ -124,15 +124,8 @@ export const GT = {fe:3, be:3, total:8, pro:2, prr:2};
 
 export const CURRENT_WEEK = 6;
 
-/** Events loaded by the seed. Ghana is on GMT (UTC+0) all year, so 20:00Z is 8:00 pm in Accra. */
-export const EVENTS = [
-  {
-    title: "Team meeting: styling and merge plan",
-    details: "Agree on the shared styling (colours, fonts, components) so our branches merge cleanly, and sort out any issues. Each of us works full stack on one feature with 8+ commits, and reviews and merges at least 2 teammates' PRs. Never merge your own.",
-    startsAt: "2026-12-02T20:00:00Z",
-    durationMinutes: 60,
-    kind: "meeting" as const,
-    online: true,
-    room: "team",
-  },
-];
+/**
+ * Events loaded by the seed. Empty: members add events on the Meetings page.
+ * (Ghana is on GMT, so 8:00 pm in Accra is "20:00Z".)
+ */
+export const EVENTS: { title: string; details: string; startsAt: string; durationMinutes: number; kind: "meeting" | "deadline" | "other"; online: boolean; room: string }[] = [];
