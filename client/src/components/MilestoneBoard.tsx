@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Link } from "react-router";
 import { useHub } from "../lib/hub";
 import { first, targets } from "../lib/logic";
-import type { Item } from "../lib/types";
+import type { Item, Member } from "../lib/types";
 import { Chk } from "./bits";
 import { MilestoneGuideView } from "./Guide";
 
@@ -57,7 +57,7 @@ function useNarrow(px = 720) {
  * bar: it reaches a milestone's marker once that milestone's tasks are all ticked (partial
  * progress adds up), and a pulsing dot shows how far the team has got.
  */
-export default function MilestoneBoard() {
+export default function MilestoneBoard({ member }: { member?: Member } = {}) {
   const { items, done, miles, phases, members, milestoneGuides, user, cw, ready } = useHub();
   const T = targets(cw);
   const narrow = useNarrow();
@@ -68,7 +68,7 @@ export default function MilestoneBoard() {
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
 
   const stats = miles.map((_, k) => {
-    const list = items.filter(i => i.w === k + 1);
+    const list = items.filter(i => i.w === k + 1 && (!member || i.m.slug === member.slug));
     const d = list.filter(i => done[i.id]).length;
     return { list, done: d, total: list.length, pct: list.length ? Math.round((100 * d) / list.length) : 0 };
   });
@@ -118,9 +118,9 @@ export default function MilestoneBoard() {
     <div className="road-wrap">
       <div className="road-sum">
         <span className="road-flag" aria-hidden="true">🚩</span>
-        <b>{Math.round(covered * 100)}% of the road covered</b>
+        <b>{Math.round(covered * 100)}% of {member ? (member.slug === user?.member ? "your" : `${first(member)}'s`) : "the"} road covered</b>
         <span className="road-sumbar" aria-hidden="true"><span style={{ width: (grow ? covered * 100 : 0) + "%" }} /></span>
-        <span className="note" style={{ margin: 0 }}>{allDone} of {allTotal} team tasks ticked · click a milestone to see what's done and what's left</span>
+        <span className="note" style={{ margin: 0 }}>{allDone} of {allTotal} {member ? "tasks" : "team tasks"} ticked · click a milestone to see what's done and what's left</span>
       </div>
 
       <div className={"road" + (narrow ? " narrow" : "")} ref={box} style={{ height: H }}>
@@ -165,10 +165,10 @@ export default function MilestoneBoard() {
           );
         })}
       </div>
-      <p className="mlater"><span>After the course</span> Real online payments (e.g. Mobile Money) instead of the simulated checkout</p>
+      {member ? null : <p className="mlater"><span>After the course</span> Real online payments (e.g. Mobile Money) instead of the simulated checkout</p>}
 
       <MilestoneDetail k={active} list={stats[active].list} title={miles[active][0]} desc={miles[active][1]} phase={phases[active]} by={T[active]}
-        pct={stats[active].pct} doneCount={stats[active].done} total={stats[active].total} guide={milestoneGuides[active]} members={members} me={user?.member} done={done} />
+        pct={stats[active].pct} doneCount={stats[active].done} total={stats[active].total} guide={milestoneGuides[active]} members={members} me={user?.member} done={done} only={member} />
     </div>
   );
 }
@@ -176,16 +176,20 @@ export default function MilestoneBoard() {
 function MilestoneDetail(p: {
   k: number; list: Item[]; title: string; desc: string; phase?: string; by: string; pct: number; doneCount: number; total: number;
   guide?: Parameters<typeof MilestoneGuideView>[0]["guide"]; members: ReturnType<typeof useHub>["members"]; me?: string; done: Record<string, boolean>;
+  /** A member's own road: only their tasks. */
+  only?: Member;
 }) {
   const isMember = !!p.me && p.members.some(m => m.slug === p.me);
   const [view, setView] = useState<"me" | "team">(isMember ? "me" : "team");
   const [showGuide, setShowGuide] = useState(false);
   useEffect(() => { if (!isMember) setView("team"); }, [isMember]);
 
-  const shown = view === "me" ? p.list.filter(i => i.m.slug === p.me) : p.list;
+  const shown = p.only ? p.list : view === "me" ? p.list.filter(i => i.m.slug === p.me) : p.list;
+  const mine = !!p.only && p.only.slug === p.me;
+  const whose = p.only ? (mine ? "your" : `${first(p.only)}'s`) : "team";
   const left = shown.filter(i => !p.done[i.id]);
   const doneList = shown.filter(i => p.done[i.id]);
-  const row = (i: Item) => <Chk key={i.id} id={i.id} t={i.t} who={view === "team" ? first(i.m) : undefined} owner={i.m.slug} withGuide />;
+  const row = (i: Item) => <Chk key={i.id} id={i.id} t={i.t} who={!p.only && view === "team" ? first(i.m) : undefined} owner={i.m.slug} withGuide />;
 
   return (
     <section className="mdetail" id="mdetail" role="tabpanel" aria-labelledby={`chev-${p.k}`} key={p.k} style={{ "--c": stage(p.k).c } as CSSProperties}>
@@ -196,16 +200,18 @@ function MilestoneDetail(p: {
           <h3>{p.title}</h3>
           <p>{p.desc}</p>
         </div>
-        <div className="md-ringbox"><Ring pct={p.pct} /><small>{p.doneCount} of {p.total} team tasks</small></div>
+        <div className="md-ringbox"><Ring pct={p.pct} /><small>{p.doneCount} of {p.total} {whose} tasks</small></div>
       </header>
 
-      <div className="md-bar">
+      {p.only ? (
+        p.me && !mine ? <p className="note lock" style={{ margin: 0 }}>Only {first(p.only)} can tick these. You can open any task's Steps.</p> : null
+      ) : <div className="md-bar">
         <div className="md-switch" role="group" aria-label="Whose tasks">
           {isMember ? <button type="button" className={"chip" + (view === "me" ? " on" : "")} aria-pressed={view === "me"} onClick={() => setView("me")}>My tasks</button> : null}
           <button type="button" className={"chip" + (view === "team" ? " on" : "")} aria-pressed={view === "team"} onClick={() => setView("team")}>Whole team</button>
         </div>
         {!p.me ? <span className="note" style={{ margin: 0 }}><Link to="/login">Log in</Link> to see and tick your own tasks.</span> : null}
-      </div>
+      </div>}
 
       <div className="md-cols">
         <div className="md-list todo">
@@ -218,7 +224,7 @@ function MilestoneDetail(p: {
         </div>
       </div>
 
-      <div className="md-people">
+      {p.only ? null : <div className="md-people">
         <h4>Who's where on M{p.k + 1}</h4>
         <div className="md-plist">
           {p.members.map(m => {
@@ -235,7 +241,7 @@ function MilestoneDetail(p: {
             );
           })}
         </div>
-      </div>
+      </div>}
 
       {p.guide ? (
         <div className="md-guide">
