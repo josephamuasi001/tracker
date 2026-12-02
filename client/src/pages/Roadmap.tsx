@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { GuideView, MilestoneGuideView } from "../components/Guide";
-import { Chk, LoginNote, Meter } from "../components/bits";
+import { GuideView } from "../components/Guide";
+import MilestoneBoard from "../components/MilestoneBoard";
+import { Chk, LoginNote } from "../components/bits";
 import { useHub } from "../lib/hub";
-import { first, groupWeek, pctOf, targets } from "../lib/logic";
+import { first, groupWeek, targets } from "../lib/logic";
 
 export default function Roadmap() {
-  const { members, items, phases, miles, done, cw, user, setWeek, setDone, milestoneGuides } = useHub();
-  const [openMile, setOpenMile] = useState<number | null>(null);
+  const { members, items, phases, done, cw, user, setWeek, setDone } = useHub();
   const T = targets(cw);
 
   return (
@@ -26,28 +26,10 @@ export default function Roadmap() {
       {user ? <p className="note" style={{ marginTop: 8 }}>You can tick only your own tasks, including your own circle in the shared rows. Everyone else's are view-only.</p> : null}
 
       <h2 style={{ marginTop: 28 }}>Milestones</h2>
-      <p className="lede">A milestone is complete when every task in its phase is ticked. Tap <b>Steps</b> on a milestone for how the team gets there, and on any task for how to do it.</p>
-      <div className="miles" id="miles">
-        {miles.map((x, k) => {
-          const l = items.filter(i => i.w === k + 1), p = pctOf(l, done);
-          return (
-            <div className={"mile" + (p === 100 ? " done" : "")} key={k}>
-              <span className="n">M{k + 1} · by {T[k]}</span><b>{x[0]}</b><small>{x[1]}</small><Meter pct={p} />
-              {p === 100 ? <span className="st d">Complete</span> : p > 0 ? <span className="st p">In progress</span> : <span className="st">Not started</span>}
-              {milestoneGuides[k] ? <button type="button" className="gbtn" aria-expanded={openMile === k} aria-controls="mile-guide" onClick={() => setOpenMile(o => (o === k ? null : k))}>{openMile === k ? "Hide steps ▴" : "Steps ▾"}</button> : null}
-            </div>
-          );
-        })}
-        {miles.length ? <div className="mile future"><span className="n">After the course</span><b>Payments</b><small>Real online payment (e.g. Mobile Money) instead of the simulated checkout</small><span className="st">Later version</span></div> : null}
-      </div>
-      {openMile !== null && milestoneGuides[openMile] ? (
-        <div className="box mileguide">
-          <h3>M{openMile + 1} · {miles[openMile]?.[0]} · by {T[openMile]}</h3>
-          <MilestoneGuideView guide={milestoneGuides[openMile]} label="Goal" id="mile-guide" />
-        </div>
-      ) : null}
+      <p className="lede">Each stage fills up as its tasks are ticked. Click a stage to see what's done and what's still to do, for you or the whole team.</p>
+      <MilestoneBoard />
 
-      <h2 style={{ marginTop: 40 }}>Tasks by phase</h2>
+      <h2 style={{ marginTop: 40 }}>All tasks by phase</h2>
       <div className="legend" id="legend">
         {members.map(m => <Link key={m.slug} className="tag" to={"/" + m.slug} style={{ textDecoration: "none" }}>{first(m)} · {m.role}</Link>)}
       </div>
