@@ -48,6 +48,11 @@ Base path: `/api`. Every request and response body is JSON.
 | PATCH | `/api/events/:id` | any of the POST fields | `200 TeamEvent` | Yes, **creator or group leader** |
 | DELETE | `/api/events/:id` | none | `204` | Yes, **creator or group leader** |
 | GET | `/api/meet/rooms` | none | `200 [{ room, people: [{ name, member }], recording }]`: who is in a meeting right now | No |
+| GET | `/api/messages?kind=announcement` (optional `limit` 1–200, `after=<ISO date>`) | none | `200 Message[]`, oldest first (the newest `limit`, default 50) | No |
+| GET | `/api/messages?kind=chat` (same options) | none | `200 Message[]` | Yes (team chat is members only) |
+| POST | `/api/messages` | `{ kind: "announcement" | "chat", text }` (1–2000 characters) | `201 Message` | Yes |
+| DELETE | `/api/messages/:id` | none | `204` | Yes, **author or group leader** |
+| GET | `/api/guides` | none | `200 { [taskKey]: { steps[], doneWhen, tip? } }`: the step-by-step guide for every task (milestone guides are in `GET /api/settings` as `milestoneGuides`) | No |
 
 ### Validation rules
 
@@ -65,6 +70,7 @@ Video       { key: "joseph-w0", member, order, title, meta, url, why, search, st
 GitRecord   { member, fe, be, pro, prr, updatedAt }   // fe/be = frontend/backend commits, pro = PRs opened, prr = PRs reviewed & merged
 Requirement { key: "req-crud", order, text, done, updatedBy?, updatedAt }
 TeamEvent   { id, title, details, startsAt, durationMinutes, kind, online, room, createdBy, createdAt, updatedAt }
+Message     { id, kind: "announcement" | "chat", text, author, authorName, createdAt }
 ```
 
 `updatedBy` is the member slug of whoever last changed the item.
