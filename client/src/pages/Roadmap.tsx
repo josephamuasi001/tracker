@@ -23,6 +23,7 @@ export default function Roadmap() {
         <span className="note" id="cwNote" style={{ margin: 0 }}>{cw ? "Milestones run from Week " + Math.min(cw, 10) + " to Week 10, leaving Weeks 11–12 to present." : "Not set yet."}</span>
       </div>
       <LoginNote style={{ marginTop: 8 }} />
+      {user ? <p className="note" style={{ marginTop: 8 }}>You can tick only your own tasks, including your own circle in the shared rows. Everyone else's are view-only.</p> : null}
 
       <h2 style={{ marginTop: 28 }}>Milestones</h2>
       <p className="lede">A milestone is complete when every task in its phase is ticked. Tap <b>Steps</b> on a milestone for how the team gets there, and on any task for how to do it.</p>
@@ -63,14 +64,14 @@ export default function Roadmap() {
                   <span className="dots">
                     {u.items.map(i => (
                       <label title={first(i.m)} key={i.id}>
-                        <input type="checkbox" data-id={i.id} checked={!!done[i.id]} disabled={!user} onChange={e => setDone(i.id, e.target.checked)} aria-label={`${u.group}: ${first(i.m)}`} />
+                        <input type="checkbox" data-id={i.id} checked={!!done[i.id]} disabled={!user || user.member !== i.m.slug} onChange={e => setDone(i.id, e.target.checked)} aria-label={`${u.group}: ${first(i.m)}`} />
                         <i>{i.m.initials}</i>
                       </label>
                     ))}
                   </span>
                   <GroupGuide id={u.items[0].id} />
                 </div>
-              ) : <Chk key={u.item.id} id={u.item.id} t={u.item.t} who={first(u.item.m)} withGuide />)}
+              ) : <Chk key={u.item.id} id={u.item.id} t={u.item.t} who={first(u.item.m)} owner={u.item.m.slug} withGuide />)}
             </div>
           );
         }) : null}

@@ -4,7 +4,7 @@ import { useHub } from "../lib/hub";
 import { GuideView } from "./Guide";
 
 /** A checklist row, same markup as the reference's chk(), plus a "Steps" button that opens the task's guide. */
-export function Chk({ id, t, who, withGuide }: { id: string; t: string; who?: string; withGuide?: boolean }) {
+export function Chk({ id, t, who, withGuide, owner }: { id: string; t: string; who?: string; withGuide?: boolean; owner?: string }) {
   const { done, user, setDone, guides } = useHub();
   const [open, setOpen] = useState(false);
   const guide = withGuide ? guides[id] : undefined;
@@ -14,7 +14,7 @@ export function Chk({ id, t, who, withGuide }: { id: string; t: string; who?: st
         type="checkbox"
         data-id={id}
         checked={!!done[id]}
-        disabled={!user}
+        disabled={!user || (!!owner && user.member !== owner)}
         onChange={e => setDone(id, e.target.checked)}
       />
       <span>{t}</span>

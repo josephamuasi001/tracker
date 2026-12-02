@@ -36,7 +36,7 @@ export function Login() {
       <h1>Log in to update</h1>
       <p className="lede">Anyone with the link can see the team's progress. Log in to tick tasks, update videos and change your own Git record.</p>
       <form className="box form" onSubmit={onSubmit} noValidate>
-        <label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>Email or student ID<input type="text" inputMode="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {error ? <p className="err" role="alert">{error}</p> : null}
         <button className="btn" type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
@@ -49,10 +49,11 @@ export function Login() {
 export function Register() {
   const { user, register, members, ready, reloadMembers } = useHub();
   const next = useNext(user?.member);
-  const [f, setF] = useState({ name: "", email: "", password: "", member: "" });
+  const [f, setF] = useState({ name: "", email: "", password: "", member: "", studentId: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (!f.member) throw new Error("Pick which member you are.");
+    if (!/^d{8}$/.test(f.studentId.trim())) throw new Error("Enter your 8-digit student ID.");
     await register(f);
   });
   useEffect(() => { if (ready) void reloadMembers().catch(() => {}); }, [ready, reloadMembers]);
@@ -66,6 +67,7 @@ export function Register() {
         <label>Your name<input autoComplete="name" required value={f.name} onChange={set("name")} /></label>
         <label>Email<input type="email" autoComplete="email" required value={f.email} onChange={set("email")} /></label>
         <label>Password<input type="password" autoComplete="new-password" minLength={8} required value={f.password} onChange={set("password")} /><small>At least 8 characters.</small></label>
+        <label>Student ID<input inputMode="numeric" autoComplete="off" required maxLength={8} value={f.studentId} onChange={set("studentId")} placeholder="8 digits, as on LabClassroom" /><small>Must match the member you pick. Accounts are tied to your student ID.</small></label>
         <label>Which member are you?
           <select required value={f.member} onChange={set("member")}>
             <option value="">Pick your name…</option>
