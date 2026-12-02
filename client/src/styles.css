@@ -516,40 +516,6 @@ nav.views a.chatlink{position:relative}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 
-/* =====================================================================
-   Milestone board (Roadmap): interlocking chevrons, one colour per stage
-   ===================================================================== */
-.mboard-wrap{margin-top:22px;min-height:200px}
-.mboard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start}
-.mcol{display:grid;gap:10px;min-width:0;position:relative}
-.mcol + .mcol{margin-left:-16px}
-.chev{--notch:24px;position:relative;display:grid;align-content:start;gap:6px;min-height:178px;width:100%;border:0;margin:0;cursor:pointer;text-align:left;color:#fff;
-  padding:16px calc(var(--notch) + 12px) 16px calc(var(--notch) + 14px);
-  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 92%,#fff) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 78%,#000) 100%);
-  clip-path:polygon(0 0,calc(100% - var(--notch)) 0,100% 50%,calc(100% - var(--notch)) 100%,0 100%,var(--notch) 50%);
-  font:600 14px "Nunito Sans";transition:transform .25s cubic-bezier(.2,.7,.2,1),filter .25s}
-.chev.first{padding-left:18px;clip-path:polygon(0 0,calc(100% - var(--notch)) 0,100% 50%,calc(100% - var(--notch)) 100%,0 100%)}
-.chev-top{display:flex;justify-content:space-between;align-items:center;min-height:32px}
-.chev-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#ffffff26}
-.chev-badge{font:800 12px "Nunito Sans";color:var(--c);background:#fff;border-radius:99px;padding:3px 9px;line-height:1.3}
-.chev-n{font:800 12px "Nunito Sans";letter-spacing:.02em;opacity:.92}
-.chev-title{font:800 19px/1.1 "Baloo 2";color:#fff}
-.chev-bar{display:block;height:9px;border-radius:99px;background:#ffffff38;overflow:hidden;margin-top:4px}
-.chev-bar span{display:block;height:100%;border-radius:99px;background:#fff;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
-.chev-pct{font:800 12px "Nunito Sans";opacity:.95}
-.mcol.todo .chev{filter:saturate(.8)}
-.mcol.done .chev-bar span{background:linear-gradient(90deg,#fff,#d9ffe9)}
-.mcol.sel{filter:drop-shadow(0 12px 14px color-mix(in srgb,var(--c) 45%,transparent));z-index:2}
-.mcol.sel .chev{transform:translateY(-6px)}
-.mcol:not(.sel) .chev:hover{transform:translateY(-3px)}
-.mcol:has(.chev:focus-visible){filter:drop-shadow(0 0 0 var(--palm)) drop-shadow(0 0 4px var(--palm))}
-.mcol:has(.chev:focus-visible) .chev-title{text-decoration:underline}
-.mpoints{list-style:none;margin:0;padding:0 18px 0 22px;display:grid;gap:6px;text-align:center;color:var(--c);font:700 13.5px/1.3 "Nunito Sans"}
-.mcol.first-col .mpoints{padding-left:6px}
-.mcol.sel .mpoints{font-weight:800}
-.mlater{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding:8px 14px;border:2px dashed var(--palm);border-radius:14px;font-size:14px;color:var(--soft)}
-.mlater span{font-weight:800;color:var(--ink)}
-
 /* Detail panel for the chosen stage */
 .mdetail{margin-top:20px;border:2px solid color-mix(in srgb,var(--c) 55%,var(--line));border-top:8px solid var(--c);border-radius:20px;background:var(--card);padding:20px 22px;display:grid;gap:18px}
 .md-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
@@ -581,30 +547,84 @@ nav.views a.chatlink{position:relative}
 .md-pnum{font-weight:800;color:var(--soft);font-size:13px}
 .md-guide .guide{margin-top:10px}
 
-@media (prefers-reduced-motion: no-preference){
-  .mboard > .mcol{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
-  .mboard > .mcol:nth-child(2){animation-delay:.07s}.mboard > .mcol:nth-child(3){animation-delay:.14s}
-  .mboard > .mcol:nth-child(4){animation-delay:.21s}.mboard > .mcol:nth-child(5){animation-delay:.28s}.mboard > .mcol:nth-child(6){animation-delay:.35s}
-  .mcol.now .chev-badge{animation:nowpulse 1.6s ease-in-out infinite}
-  .mdetail{animation:unfold .3s cubic-bezier(.2,.7,.2,1)}
-  @keyframes nowpulse{0%,100%{box-shadow:0 0 0 0 #ffffffaa}50%{box-shadow:0 0 0 6px #ffffff00}}
-}
+.chkline .chk .who{margin-right:6px;padding-left:8px}
 
-/* Tablets: 3 per row. Phones: stacked, pointing down */
-@media (max-width:1100px){
-  .mboard{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:20px}
-  .mcol:nth-child(3n+1){margin-left:0}
-  .mcol:nth-child(3n+1) .chev{padding-left:18px;clip-path:polygon(0 0,calc(100% - var(--notch)) 0,100% 50%,calc(100% - var(--notch)) 100%,0 100%)}
+/* =====================================================================
+   Roadmap: a winding road from Start to M6. The coloured stroke on the
+   road is the loading bar; markers are the milestones.
+   ===================================================================== */
+.road-wrap{margin-top:22px;min-height:200px}
+.road-sum{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:8px}
+.road-sum b{font:800 18px "Baloo 2"}
+.road-flag{font-size:22px}
+.road-sumbar{flex:0 1 260px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.road-sumbar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f62d9,#0e9384,#c0267a,#e08a00,#e8590c,#d23a24);background-size:600px 100%;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.road{position:relative;margin-top:6px}
+.road-svg{position:absolute;inset:0;overflow:visible}
+.road-base{fill:none;stroke:color-mix(in srgb,#8b7fd6 22%,var(--bg));stroke-width:58;stroke-linecap:round}
+.road-lane{fill:none;stroke:var(--bg);stroke-width:3;stroke-dasharray:14 14;stroke-linecap:round;opacity:.9}
+.road-progress{fill:none;stroke-width:18;stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)}
+.road.narrow .road-base{stroke-width:40}.road.narrow .road-progress{stroke-width:13}
+.road-start{position:absolute;transform:translate(-50%,-50%);z-index:2;background:var(--ink);color:var(--bg);font:800 13px "Nunito Sans";padding:4px 12px;border-radius:99px}
+.road-tip{position:absolute;z-index:3;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:5px solid var(--pepper);box-shadow:0 2px 8px #0005;pointer-events:none}
+
+/* A milestone: the marker on the road plus its card on the other side */
+.road-stop{position:absolute;left:0;right:0;height:0}
+.road-pin{position:absolute;top:0;transform:translate(-50%,-50%);z-index:4;display:grid;justify-items:center;align-content:center;gap:0;
+  width:92px;height:98px;border:0;border-radius:46px 46px 10px 10px;cursor:pointer;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 75%,#000));
+  box-shadow:0 10px 0 -4px color-mix(in srgb,var(--c) 55%,#000),0 16px 24px -12px #0007;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.road-pin::after{content:"";position:absolute;left:8px;right:8px;bottom:-14px;height:10px;border-radius:0 0 8px 8px;background:color-mix(in srgb,var(--c) 30%,var(--bg));border:2px solid color-mix(in srgb,var(--c) 45%,var(--line));border-top:0}
+.pin-n{font:800 32px/1 "Baloo 2"}
+.pin-s{font:800 12px "Nunito Sans";opacity:.95}
+.pin-now{position:absolute;top:-12px;right:-14px;background:#fff;color:var(--c);border:2px solid var(--c);font:800 11px "Nunito Sans";padding:3px 8px;border-radius:99px;box-shadow:0 3px 8px #0003}
+.road-stop.todo .road-pin{filter:saturate(.75)}
+.road-stop.done .road-pin{box-shadow:0 10px 0 -4px color-mix(in srgb,var(--c) 55%,#000),0 0 0 4px var(--ok),0 16px 24px -12px #0007}
+.road-pin:hover{transform:translate(-50%,-50%) translateY(-4px)}
+.road-stop.sel .road-pin{transform:translate(-50%,-50%) scale(1.08);outline:4px solid color-mix(in srgb,var(--c) 35%,transparent);outline-offset:4px}
+.road-pin:focus-visible{outline:4px solid var(--palm);outline-offset:4px}
+
+.road-card{position:absolute;top:0;transform:translateY(-50%);width:min(40%,470px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;
+  text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:14px 16px;cursor:pointer;font:400 15px "Nunito Sans";
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .25s}
+.road-stop.r .road-card{left:2%}
+.road-stop.l .road-card{right:2%}
+.road-card:hover{border-color:var(--c);transform:translateY(-50%) translateY(-3px);box-shadow:0 14px 26px -18px #0006}
+.road-stop.sel .road-card{border:2px solid var(--c);box-shadow:0 14px 30px -18px color-mix(in srgb,var(--c) 70%,transparent)}
+.rc-ic{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--c)}
+.rc-body{display:grid;gap:3px;min-width:0}
+.rc-n{font:800 12.5px "Nunito Sans";color:var(--c)}
+.rc-title{font:800 20px/1.1 "Baloo 2"}
+.rc-desc{font-size:14px;color:var(--soft);line-height:1.35}
+.rc-bar{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.rc-bar span{display:block;height:100%;border-radius:99px;background:var(--c);transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.road-stop.done .rc-bar span{background:var(--ok)}
+.rc-pct{font:800 12.5px "Nunito Sans";color:var(--soft)}
+
+/* Phones: the road runs down the left, cards on the right */
+.road.narrow .road-pin{width:64px;height:70px;border-radius:32px 32px 8px 8px}
+.road.narrow .pin-n{font-size:24px}.road.narrow .pin-s{font-size:10.5px}
+.road.narrow .road-stop .road-card{left:auto;right:0;width:calc(100% - 128px);padding:10px 12px;gap:10px;grid-template-columns:minmax(0,1fr)}
+.road.narrow .rc-ic{display:none}
+.road.narrow .rc-title{font-size:17px}.road.narrow .rc-desc{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.mlater{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding:8px 14px;border:2px dashed var(--palm);border-radius:14px;font-size:14px;color:var(--soft)}
+.mlater span{font-weight:800;color:var(--ink)}
+
+@media (prefers-reduced-motion: no-preference){
+  .road-stop .road-pin{animation:pinIn .55s cubic-bezier(.2,.7,.2,1) backwards}
+  .road-stop .road-card{animation:fadein .6s ease backwards}
+  .road-stop:nth-of-type(2) :is(.road-pin,.road-card){animation-delay:.1s}.road-stop:nth-of-type(3) :is(.road-pin,.road-card){animation-delay:.2s}
+  .road-stop:nth-of-type(4) :is(.road-pin,.road-card){animation-delay:.3s}.road-stop:nth-of-type(5) :is(.road-pin,.road-card){animation-delay:.4s}
+  .road-stop:nth-of-type(6) :is(.road-pin,.road-card){animation-delay:.5s}
+  .road-stop.now .pin-now{animation:nowpulse 1.6s ease-in-out infinite}
+  .road-tip{animation:tippulse 1.6s ease-out infinite}
+  .mdetail{animation:unfold .3s cubic-bezier(.2,.7,.2,1)}
+  @keyframes pinIn{from{opacity:0;transform:translate(-50%,-20%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%)}}
+  @keyframes nowpulse{0%,100%{box-shadow:0 0 0 0 #ffffffcc}50%{box-shadow:0 0 0 6px #ffffff00}}
+  @keyframes tippulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pepper) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
 }
 @media (max-width:640px){
-  .mboard{grid-template-columns:minmax(0,1fr);row-gap:0}
-  .mcol + .mcol,.mcol:nth-child(3n+1){margin-left:0}
-  .mcol + .mcol{margin-top:-8px}
-  .chev,.chev.first,.mcol:nth-child(3n+1) .chev{--notch:16px;min-height:0;padding:22px 18px 30px;clip-path:polygon(0 0,50% var(--notch),100% 0,100% calc(100% - var(--notch)),50% 100%,0 calc(100% - var(--notch)))}
-  .chev.first{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--notch)),50% 100%,0 calc(100% - var(--notch)));padding-top:16px}
-  .mpoints{display:none}
-  .mcol.sel .chev{transform:none}
   .md-head{grid-template-columns:auto minmax(0,1fr)}.md-ringbox{grid-column:1/-1;justify-items:start;grid-template-columns:auto auto;align-items:center;gap:10px}
   .md-cols{grid-template-columns:minmax(0,1fr)}
 }
-.chkline .chk .who{margin-right:6px;padding-left:8px}

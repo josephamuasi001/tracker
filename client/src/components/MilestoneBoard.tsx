@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useHub } from "../lib/hub";
 import { first, targets } from "../lib/logic";
@@ -39,10 +39,34 @@ function Ring({ pct, size = 88 }: { pct: number; size?: number }) {
   );
 }
 
+/** True while the screen is narrower than `px`. */
+function useNarrow(px = 720) {
+  const q = `(max-width: ${px}px)`;
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [q]);
+  return narrow;
+}
+
+/**
+ * The roadmap as a winding road from Start to M6. The coloured part of the road is the loading
+ * bar: it reaches a milestone's marker once that milestone's tasks are all ticked (partial
+ * progress adds up), and a pulsing dot shows how far the team has got.
+ */
 export default function MilestoneBoard() {
   const { items, done, miles, phases, members, milestoneGuides, user, cw, ready } = useHub();
   const T = targets(cw);
+  const narrow = useNarrow();
   const grow = useGrow();
+  const box = useRef<HTMLDivElement>(null);
+  const progressPath = useRef<SVGPathElement>(null);
+  const [width, setWidth] = useState(1000);
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+
   const stats = miles.map((_, k) => {
     const list = items.filter(i => i.w === k + 1);
     const d = list.filter(i => done[i.id]).length;
@@ -51,41 +75,92 @@ export default function MilestoneBoard() {
   const current = stats.findIndex(s => s.pct < 100);
   const [picked, setPicked] = useState<number | null>(null);
   const active = picked ?? (current < 0 ? Math.max(0, miles.length - 1) : current);
+  const n = miles.length || 6;
+  // How far along the road: one "stop" per milestone; partial progress adds up.
+  const covered = n ? stats.reduce((t, s) => t + s.pct / 100, 0) / n : 0;
+  const allDone = stats.reduce((t, s) => t + s.done, 0), allTotal = stats.reduce((t, s) => t + s.total, 0);
 
-  const onKey = (e: KeyboardEvent) => {
-    const k = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!k) return;
-    e.preventDefault();
-    const next = (active + k + miles.length) % miles.length;
-    setPicked(next);
-    document.getElementById(`chev-${next}`)?.focus();
-  };
+  // Road geometry (viewBox units: x 0–1000, y in px). Markers alternate right / left like a winding road.
+  const ROW = narrow ? 168 : 196, TOP = narrow ? 70 : 80;
+  const H = TOP + n * ROW + 10;
+  const xs = (k: number) => (narrow ? (k % 2 ? 150 : 90) : k % 2 ? 330 : 670);
+  const start = { x: narrow ? 120 : 500, y: 22 };
+  const pts = Array.from({ length: n }, (_, k) => ({ x: xs(k), y: TOP + k * ROW + ROW / 2 - 20 }));
+  const d = [start, ...pts].reduce((acc, p, i, arr) => {
+    if (i === 0) return `M ${p.x} ${p.y}`;
+    const a = arr[i - 1], dy = (p.y - a.y) / 2;
+    return `${acc} C ${a.x} ${a.y + dy}, ${p.x} ${p.y - dy}, ${p.x} ${p.y}`;
+  }, "");
 
-  if (!ready || !miles.length) return <div className="mboard-wrap" aria-busy="true" />;
+  // Keep the "you are here" dot on the road as the page resizes.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    setWidth(el.clientWidth || 1000);
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth || 1000));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready, miles.length]); // the road only exists once the data has loaded
+  useEffect(() => {
+    const path = progressPath.current;
+    if (!path || !width) return;
+    const p = path.getPointAtLength(path.getTotalLength() * Math.max(0.001, covered));
+    const m = path.getScreenCTM(), el = box.current;
+    if (!m || !el) return;
+    // Map the point from road units to pixels inside the road box (handles any stretching).
+    const pt = new DOMPoint(p.x, p.y).matrixTransform(m), r = el.getBoundingClientRect();
+    setTip({ x: pt.x - r.left, y: pt.y - r.top });
+  }, [covered, width, d, ready]);
+
+  if (!ready || !miles.length) return <div className="road-wrap" aria-busy="true" />;
 
   return (
-    <div className="mboard-wrap">
-      <div className="mboard" role="tablist" aria-label="Milestones" onKeyDown={onKey}>
+    <div className="road-wrap">
+      <div className="road-sum">
+        <span className="road-flag" aria-hidden="true">🚩</span>
+        <b>{Math.round(covered * 100)}% of the road covered</b>
+        <span className="road-sumbar" aria-hidden="true"><span style={{ width: (grow ? covered * 100 : 0) + "%" }} /></span>
+        <span className="note" style={{ margin: 0 }}>{allDone} of {allTotal} team tasks ticked · click a milestone to see what's done and what's left</span>
+      </div>
+
+      <div className={"road" + (narrow ? " narrow" : "")} ref={box} style={{ height: H }}>
+        <svg className="road-svg" viewBox={`0 0 1000 ${H}`} preserveAspectRatio="none" width="100%" height={H} aria-hidden="true">
+          <defs>
+            <linearGradient id="roadfill" x1="0" y1="0" x2="0" y2="1">
+              {STAGES.slice(0, n).map((s, k) => <stop key={k} offset={`${(k / Math.max(1, n - 1)) * 100}%`} stopColor={s.c} />)}
+            </linearGradient>
+          </defs>
+          <path d={d} className="road-base" vectorEffect="non-scaling-stroke" />
+          <path d={d} className="road-lane" vectorEffect="non-scaling-stroke" />
+          <path ref={progressPath} d={d} className="road-progress" vectorEffect="non-scaling-stroke" pathLength={1000}
+            strokeDasharray="1000" strokeDashoffset={grow ? 1000 * (1 - covered) : 1000} stroke="url(#roadfill)" />
+        </svg>
+
+        <span className="road-start" style={{ left: `${(start.x / 1000) * 100}%`, top: start.y }}>Start</span>
+        {tip && covered > 0.003 ? <span className="road-tip" style={{ left: tip.x, top: tip.y }} title={`${Math.round(covered * 100)}% of the road covered`} /> : null}
+
         {miles.map((m, k) => {
           const s = stats[k];
           const state = s.pct === 100 ? "done" : k === current ? "now" : s.pct > 0 ? "started" : "todo";
-          const points = m[1].split(/;\s*/).filter(Boolean);
+          const right = !narrow && k % 2 === 0;
           return (
-            <div className={"mcol " + state + (active === k ? " sel" : "")} key={k} style={{ "--c": stage(k).c } as CSSProperties}>
-              <button
-                type="button" role="tab" id={`chev-${k}`} aria-selected={active === k} aria-controls="mdetail" tabIndex={active === k ? 0 : -1}
-                className={"chev" + (k === 0 ? " first" : "")} onClick={() => setPicked(k)}
-              >
-                <span className="chev-top">
-                  <span className="chev-ic">{stage(k).icon}</span>
-                  {state === "done" ? <span className="chev-badge">✓</span> : state === "now" ? <span className="chev-badge now">Now</span> : null}
-                </span>
-                <span className="chev-n">M{k + 1} · by {T[k]}</span>
-                <b className="chev-title">{m[0]}</b>
-                <span className="chev-bar" aria-hidden="true"><span style={{ width: (grow ? s.pct : 0) + "%" }} /></span>
-                <span className="chev-pct">{s.pct === 100 ? "Complete" : `${s.pct}% · ${s.done} of ${s.total} tasks`}</span>
+            <div key={k} className={`road-stop ${state}${active === k ? " sel" : ""}${right ? " r" : " l"}`} style={{ "--c": stage(k).c, top: pts[k].y } as CSSProperties}>
+              <button type="button" className="road-pin" style={{ left: `${(pts[k].x / 1000) * 100}%` }} aria-pressed={active === k} aria-controls="mdetail"
+                aria-label={`M${k + 1} ${m[0]}: ${s.pct}% done`} onClick={() => setPicked(k)}>
+                <span className="pin-n">{String(k + 1).padStart(2, "0")}</span>
+                <span className="pin-s">{state === "done" ? "✓ Done" : `${s.pct}%`}</span>
+                {state === "now" ? <span className="pin-now">Now</span> : null}
               </button>
-              <ul className="mpoints">{points.map(p => <li key={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</li>)}</ul>
+              <button type="button" className="road-card" onClick={() => setPicked(k)} aria-pressed={active === k} aria-controls="mdetail" tabIndex={-1}>
+                <span className="rc-ic">{stage(k).icon}</span>
+                <span className="rc-body">
+                  <span className="rc-n">M{k + 1}{phases[k] ? ` · ${phases[k]}` : ""} · by {T[k]}</span>
+                  <b className="rc-title">{m[0]}</b>
+                  <span className="rc-desc">{m[1]}</span>
+                  <span className="rc-bar"><span style={{ width: (grow ? s.pct : 0) + "%" }} /></span>
+                  <span className="rc-pct">{s.pct === 100 ? "Complete" : `${s.done} of ${s.total} tasks done`}</span>
+                </span>
+              </button>
             </div>
           );
         })}
