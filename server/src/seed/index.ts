@@ -6,8 +6,8 @@
  */
 import mongoose from "mongoose";
 import { connectDb } from "../db";
-import { GitRecord, Member, Requirement, Setting, Task, User, Video } from "../models";
-import { CURRENT_WEEK, GT, M, MILES, MODELS, PH, REQS } from "./data";
+import { GitRecord, Member, Requirement, Setting, Task, TeamEvent, User, Video } from "../models";
+import { CURRENT_WEEK, EVENTS, GT, M, MILES, MODELS, PH, REQS } from "./data";
 
 async function seed() {
   const resetUsers = process.argv.includes("--reset-users");
@@ -50,6 +50,10 @@ async function seed() {
     { key: "modelsTable", value: MODELS },
     { key: "gitTargets", value: GT },
   ]);
+
+  // Events members add are kept; only the seeded ones are replaced.
+  await TeamEvent.deleteMany({ createdBy: "seed" });
+  await TeamEvent.insertMany(EVENTS.map(e => ({ ...e, startsAt: new Date(e.startsAt), createdBy: "seed" })));
 
   const [members, tasks, videos, git, reqs, settings, users] = await Promise.all([
     Member.countDocuments(), Task.countDocuments(), Video.countDocuments(), GitRecord.countDocuments(),

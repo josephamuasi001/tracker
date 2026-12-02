@@ -36,3 +36,16 @@ export interface User { id: string; name: string; email: string; member: string 
 /** A checklist item, shaped like the reference's `items` entries. */
 export interface Item { id: string; w: number; t: string; m: Member }
 export interface ReqItem { id: string; t: string }
+
+export interface TeamEvent {
+  id: string;
+  title: string;
+  details: string;
+  startsAt: string; // ISO date-time
+  durationMinutes: number;
+  kind: "meeting" | "deadline" | "other";
+  online: boolean;
+  room: string;
+  createdBy: string;
+}
+export type NewEvent = Pick<TeamEvent, "title" | "details" | "startsAt" | "durationMinutes" | "kind" | "online" | "room">;

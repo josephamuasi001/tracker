@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, getToken, setToken } from "./api";
 import type {
-  GitCounts, GitDoc, GitKey, GitTargets, Item, Member, ReqItem, RequirementDoc, Settings, TaskDoc, User, VideoDoc,
+  GitCounts, GitDoc, GitKey, GitTargets, Item, Member, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc,
 } from "./types";
 
 const POLL_MS = 10_000;
@@ -35,6 +35,10 @@ export interface Hub extends Data {
   register: (body: { name: string; email: string; password: string; member: string }) => Promise<void>;
   logout: () => void;
   reloadMembers: () => Promise<void>;
+  /** Upcoming events (not finished yet), soonest first. */
+  events: TeamEvent[];
+  createEvent: (e: NewEvent) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
 }
 
 const Ctx = createContext<Hub | null>(null);
@@ -132,6 +136,22 @@ export function HubProvider({ children }: { children: ReactNode }) {
     rerender();
   }, []);
 
+  const [events, setEvents] = useState<TeamEvent[]>([]);
+  const loadEvents = useCallback(async () => {
+    try {
+      const list = await api<TeamEvent[]>("/events?upcoming=true");
+      setEvents(prev => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list));
+    } catch { /* the status line already reports connection problems */ }
+  }, []);
+  const createEvent = useCallback(async (e: NewEvent) => {
+    await api("/events", { method: "POST", body: e });
+    await loadEvents();
+  }, [loadEvents]);
+  const deleteEvent = useCallback(async (id: string) => {
+    await api(`/events/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await loadEvents();
+  }, [loadEvents]);
+
   const loadAll = useCallback(async () => {
     const start = Date.now();
     const [members, tasks, vids, git, reqs, settings] = await Promise.all([
@@ -154,6 +174,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     structRef.current = s;
     setStructure(s);
     applyValues(tasks, vids, git, reqs, settings.currentWeek, start);
+    void loadEvents();
   }, [applyValues]);
 
   const poll = useCallback(async () => {
@@ -163,6 +184,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
       api<RequirementDoc[]>("/requirements"), api<{ value: number }>("/settings/currentWeek"),
     ]);
     applyValues(tasks, vids, git, reqs, week.value, start);
+    void loadEvents();
   }, [applyValues]);
 
   useEffect(() => {
@@ -272,7 +294,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
     done: d.done, vs: d.vs, git: d.git, cw: d.cw,
     sync, user, authChecked,
     setDone, cycleVideo, bumpGit, setWeek, login, register, logout: logoutLocal, reloadMembers,
-  }), [structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers]);
+    events, createEvent, deleteEvent,
+  }), [structure, d, sync, user, authChecked, setDone, cycleVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
