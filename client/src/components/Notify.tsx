@@ -36,6 +36,14 @@ export function NotifyBell() {
   const recentAnn = [...announcements].reverse().filter(a => now - new Date(a.createdAt).getTime() < 7 * 86_400_000).slice(0, 3);
   const unseen = list.filter(e => !seen.includes(e.id)).length + newAnn;
 
+  // Ring the bell when something new arrives.
+  const [ring, setRing] = useState(false);
+  const lastUnseen = useRef(unseen);
+  useEffect(() => {
+    if (unseen > lastUnseen.current) { setRing(true); const t = setTimeout(() => setRing(false), 1300); lastUnseen.current = unseen; return () => clearTimeout(t); }
+    lastUnseen.current = unseen;
+  }, [unseen]);
+
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -51,7 +59,7 @@ export function NotifyBell() {
 
   return (
     <div className="bellwrap" ref={ref}>
-      <button type="button" className="navbtn bell" aria-expanded={open} aria-label={`Notifications${unseen ? `, ${unseen} new` : ""}`} onClick={() => setOpen(o => !o)}>
+      <button type="button" className={"navbtn bell" + (ring ? " ring" : "")} aria-expanded={open} aria-label={`Notifications${unseen ? `, ${unseen} new` : ""}`} onClick={() => setOpen(o => !o)}>
         🔔{unseen ? <span className="badge">{unseen}</span> : null}
       </button>
       {open ? (

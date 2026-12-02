@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Meter, SyncLine } from "../components/bits";
+import { CountUp, Meter, SyncLine } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, gitOk, pctOf, targets } from "../lib/logic";
 import { shortWhen } from "../lib/time";
@@ -24,7 +24,7 @@ export default function Team() {
           <h1>Who's cooking what for Choply</h1>
           <p className="lede">Our DCIT323 final project: a full-stack food delivery app for students in and around the University of Ghana, Legon. Find a restaurant, order from its menu and track the delivery. Each of us builds one feature end to end, frontend and backend. It has to be live by Week 11, and each of us presents our own part. Pick your name to see your feature, your Git targets, what to study and your checklist.</p>
           <div style={{ marginTop: 24 }}>
-            <div className="big"><span id="allPct">{p}%</span> <small>done</small></div>
+            <div className="big"><span id="allPct"><CountUp value={p} />%</span> <small>done</small></div>
             <Meter pct={p} style={{ marginTop: 12 }} />
             <p className="note" id="allCount">{allCount}</p>
           </div>
@@ -48,7 +48,7 @@ export default function Team() {
                     <span>{"Videos " + st.done + "/" + st.total + (st.watched ? " · " + fmtDur(st.watched) + " watched" : "")}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/" + GT.total + " commits, " + g.pro + "/" + GT.pro + " PRs, " + g.prr + "/" + GT.prr + " merged"}</span>
                   </span>
                 </span>
-                <span className="pct">{mp}%</span>
+                <span className="pct"><CountUp value={mp} ms={700} />%</span>
               </Link>
             );
           })}

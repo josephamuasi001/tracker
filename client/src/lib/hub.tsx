@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, getToken, setToken } from "./api";
+import { celebrate } from "./motion";
 import type {
   GitCounts, GitDoc, GitKey, GitTargets, Guide, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc, VideoProgress,
 } from "./types";
@@ -297,11 +298,22 @@ export function HubProvider({ children }: { children: ReactNode }) {
     if (!isReq && structRef.current?.items.find(i => i.id === id)?.m.slug !== userRef.current.member) return;
     data.current = { ...data.current, done: { ...data.current.done, [id]: value } };
     rerender();
+    // Finishing all your tasks in a phase (or the whole checklist) gets a little celebration.
+    if (value && !isReq && structRef.current) {
+      const items = structRef.current.items, me = userRef.current.member, d = data.current.done;
+      const item = items.find(i => i.id === id)!;
+      const mine = items.filter(i => i.m.slug === me);
+      const phase = mine.filter(i => i.w === item.w);
+      const phases = structRef.current.settings.phases;
+      if (mine.every(i => d[i.id])) celebrate("🎉 Your whole checklist is done!");
+      else if (phase.every(i => d[i.id])) celebrate(`🎉 All your M${item.w}${phases[item.w - 1] ? " · " + phases[item.w - 1] : ""} tasks are done!`);
+    }
     push((isReq ? "req:" : "task:") + id, () =>
       api(`/${isReq ? "requirements" : "tasks"}/${encodeURIComponent(id)}`, { method: "PATCH", body: { done: value } }));
   }, [push]);
 
   const storeVideo = useCallback((id: string, doc: VideoDoc) => {
+    if (doc.status === 2 && data.current.vp[id]?.status !== 2) celebrate("🎓 Video watched! Nice work.");
     const p: VideoProgress = { status: doc.status, youtubeId: doc.youtubeId, pickedTitle: doc.pickedTitle, durationSec: doc.durationSec, watchedSec: doc.watchedSec, lastPosition: doc.lastPosition, completedAt: doc.completedAt };
     data.current = { ...data.current, vp: { ...data.current.vp, [id]: p }, vs: { ...data.current.vs, [id]: p.status } };
     settledAt.current.set("video:" + id, Date.now()); // a poll that started earlier mustn't undo this
