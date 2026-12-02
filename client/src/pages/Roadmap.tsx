@@ -33,7 +33,7 @@ export default function Roadmap() {
             </div>
           );
         })}
-        {miles.length ? <div className="mile future"><span className="n">After the course</span><b>Payments</b><small>Online payment (e.g. Mobile Money) and ordering</small><span className="st">Later version</span></div> : null}
+        {miles.length ? <div className="mile future"><span className="n">After the course</span><b>Payments</b><small>Real online payment (e.g. Mobile Money) instead of the simulated checkout</small><span className="st">Later version</span></div> : null}
       </div>
 
       <h2 style={{ marginTop: 40 }}>Tasks by phase</h2>

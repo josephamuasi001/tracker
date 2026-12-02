@@ -1,8 +1,10 @@
 /*
  * Data for Choply Team Hub.
- * V, PH, MILES, REQS, GT and END are copied verbatim from the <script> in choply-hub-reference.html.
- * M (members) and the MODELS owners were updated on 2026-12-01 for the final roles:
- *   Frontend: Joseph, Wendy · Backend: Roland, Joseph · UI/UX & QA: Marcia, Wendy · Research & docs: Gladys
+ * V and END are copied verbatim from the <script> in choply-hub-reference.html.
+ * M, PH, MILES, REQS, MODELS and GT were updated on 2026-12-02 for the five-module food delivery plan
+ * (every member works full stack on one feature, makes 8+ commits, and reviews and merges 2+ teammates' PRs):
+ *   Restaurant discovery: Joseph · Auth & user profiles: Roland · Menus & availability: Marcia
+ *   Cart, checkout & ordering: Wendy · Delivery, ratings & reviews: Gladys Anobea
  */
 
 export interface StudyItem { t: string; m: string; u: string; why?: string; search?: boolean }
@@ -31,47 +33,80 @@ const GITLINK = "Link your Git email to your GitHub account";
 export const END: Check[] = [[6,"Write and upload your handwritten reflection"],[6,"Prepare your part of the presentation"],[6,"Present your contribution in Week 11 or 12"]];
 
 export const M: MemberData[] = [
- {id:"wendy",name:"Wendy Afi Adeti",init:"WA",sid:"22392509",role:"Group Leader · Frontend, UI/UX & QA",lead:true,
-  feature:"Accounts and vendor screens: Log in, Sign up, Saved and the vendor dashboard",models:[],branches:["feat/api-tests-wendy (backend)","feat/auth-pages-wendy (frontend)"],
-  tasks:["Accepts the assignment on LabClassroom as group leader","Runs meetings and keeps the team on each milestone","Builds the Login and Sign-up pages, auth context and protected routes","Builds the vendor dashboard and the Saved page with Joseph","Works with Marcia on UI/UX and tests the app on phone, tablet and desktop","Writes API tests for the auth and menu endpoints"],
-  study:[v("react","Components, state, effects, routing"),v("reactts","Typing props and state in React"),s("Testing an Express API with Jest and Supertest","jest supertest express api testing tutorial","API tests for auth and menus"),v("git","Branches and pull requests"),s("Scrum for beginners","scrum for beginners explained","Run weekly check-ins")],
-  checks:[[1,"Accept the LabClassroom assignment"],[1,"Set up the task board and WhatsApp group"],[1,GITLINK],[1,"Clone both repos and run them"],[2,"Set up Jest + Supertest in the backend repo"],[2,"API tests for register, login and logout"],[2,"Open PR #1 (backend) for review"],[3,"Login and Sign-up pages"],[3,"Auth context and protected routes in React"],[3,"Vendor dashboard: add, edit, delete menu items"],[3,"Review and merge a teammate's PR"],[4,"Saved page and heart button"],[4,"Test on phone, tablet and desktop"],[4,"Share the bug list with the team"],[4,"Open PR #2 (frontend)"],[5,"API tests for the menu endpoints"],[5,"Check no .env file is committed in either repo"],...END]},
- {id:"joseph",name:"Joseph Amuasi",init:"JA",sid:"22398083",role:"Frontend & Backend · Eateries",
-  feature:"Browsing eateries: Home, Explore and Eatery pages, plus their API",models:["Eatery","Category","Favorite"],branches:["feat/eateries-joseph (backend)","feat/explore-joseph (frontend)"],
-  tasks:["Sets up the React + TypeScript + Tailwind app (Vite), routing and layout","Builds the Eatery, Category and Favorite models and their CRUD APIs","Builds Home, Explore (search and filters) and the Eatery page","Deploys the frontend and writes the frontend README"],
-  study:[v("react","Components, state, effects, routing"),v("reactts","Typing props and state in React"),v("node","Express routes, middleware, MongoDB"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Styling every page"),v("git","Branches and pull requests")],
-  checks:[[1,"Scaffold the frontend: Vite + React + TypeScript + Tailwind"],[1,"Routing, navbar and footer"],[1,GITLINK],[2,"Eatery model (name, location, hours, phone, category, price range, images)"],[2,"Category and Favorite models"],[2,"Eatery CRUD endpoints"],[2,"Open PR #1 (backend) for review"],[3,"Category and Favorite endpoints"],[3,"Home page"],[3,"Explore page with search and filters"],[3,"Eatery page connected to the API"],[3,"Review and merge a teammate's PR"],[4,"Make every page responsive"],[4,"Open PR #2 (frontend)"],[5,"Deploy the frontend to Vercel or Netlify"],[5,"Frontend README: setup steps and env variables"],[5,"Document the eatery, category and favourite endpoints"],...END]},
- {id:"roland",name:"Roland Yeboah Tenkorang",init:"RY",sid:"22307097",role:"Backend Lead · Auth, Menus & Deployment",
-  feature:"The API core: accounts, menus and reviews",models:["User","MenuItem","Review"],branches:["feat/auth-menu-roland (backend)","feat/api-client-roland (frontend)"],
-  tasks:["Sets up the Express + TypeScript backend and the MongoDB Atlas cluster","Builds the User model and register, login and logout API (JWT + bcrypt)","Builds the MenuItem and Review models and their CRUD APIs","Builds the frontend API client and auth token handling","Deploys the backend to Render and writes the backend README"],
+ {id:"wendy",name:"Wendy Afi Adeti",init:"WA",sid:"22392509",role:"Group Leader · Cart, Checkout & Ordering",lead:true,
+  feature:"Cart, checkout and ordering",models:["Cart","Order"],branches:["feature/cart-orders (backend)","feature/cart-orders (frontend)"],
+  tasks:["Accepts the assignment on LabClassroom as group leader","Runs meetings and keeps the team on each milestone","Builds the Cart and Order models","Builds the cart and order API: add, update and remove items, totals worked out on the server, place an order, order history","Builds add-to-cart, the Cart, Checkout and Order confirmation pages"],
+  study:[v("react","Components, state, effects, routing"),v("mern","Connecting React to an Express API"),s("Shopping cart and checkout with MERN","mern shopping cart checkout tutorial","Cart, checkout and orders"),v("git","Branches and pull requests"),s("Scrum for beginners","scrum for beginners explained","Run weekly check-ins")],
+  checks:[[1,"Accept the LabClassroom assignment"],[1,"Set up the task board and WhatsApp group"],[1,GITLINK],[1,"Agree menu-item fields with Marcia, and order IDs and statuses with Anobea"],
+    [2,"Cart model (user, items with menu item and quantity)"],[2,"Order model (items snapshot, address, phone, subtotal, delivery fee, total, status)"],[2,"Cart endpoints: view, add, update and remove items"],[2,"Place-order endpoint: check availability and prices, total on the server, clear the cart"],[2,"Order history and order details endpoints"],[2,"Open PR #1 (backend) for review"],
+    [3,"Add-to-cart button on menu items"],[3,"Cart page: quantities, unit prices, subtotal, remove"],[3,"Checkout page: delivery address and phone"],[3,"Order confirmation page with reference and summary"],[3,"Open PR #2 (frontend)"],[3,"Review and merge a teammate's PR (1 of 2)"],
+    [4,"Test cart and checkout with valid and invalid inputs"],[4,"Loading, empty and error states for cart and checkout"],[4,"Review and merge a teammate's PR (2 of 2)"],
+    [5,"Document the cart and order endpoints"],[5,"Check no .env file is committed in either repo"],...END]},
+ {id:"joseph",name:"Joseph Amuasi",init:"JA",sid:"22398083",role:"Restaurant Discovery",
+  feature:"Restaurant discovery: browse, search and open restaurants around Legon",models:["Restaurant"],branches:["feature/restaurant-discovery (backend)","feature/restaurant-discovery (frontend)"],
+  tasks:["Sets up the React + TypeScript + Tailwind app (Vite), routing and layout","Builds the Restaurant model and the list and detail API with search and filters","Seeds sample restaurants around Legon","Builds the restaurant listing page, restaurant cards and the restaurant details page","Deploys the frontend and writes the frontend README"],
+  study:[v("react","Components, state, effects, routing"),v("reactts","Typing props and state in React"),v("node","Express routes, query filters, MongoDB"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Styling every page"),v("git","Branches and pull requests")],
+  checks:[[1,"Scaffold the frontend: Vite + React + TypeScript + Tailwind"],[1,"Routing, navbar and footer"],[1,GITLINK],[1,"Agree restaurant IDs and the restaurant–menu link with Marcia"],
+    [2,"Restaurant model (name, description, address, area, cuisine, image, opening hours, active)"],[2,"List and detail endpoints with search and filters"],[2,"Seed sample restaurants around Legon"],[2,"Open PR #1 (backend) for review"],
+    [3,"Restaurant listing page with restaurant cards"],[3,"Search by name and filter by cuisine or area"],[3,"Restaurant details page: address, description, hours, open now"],[3,"Open PR #2 (frontend)"],[3,"Review and merge a teammate's PR (1 of 2)"],
+    [4,"Make every page responsive"],[4,"Loading, empty and error states for restaurants"],[4,"Review and merge a teammate's PR (2 of 2)"],
+    [5,"Deploy the frontend to Vercel or Netlify"],[5,"Frontend README: setup steps and env variables"],[5,"Document the restaurant endpoints"],...END]},
+ {id:"roland",name:"Roland Yeboah Tenkorang",init:"RY",sid:"22307097",role:"Authentication & User Profiles",
+  feature:"Accounts: register, log in, profile and log out",models:["User"],branches:["feature/auth-profiles (backend)","feature/auth-profiles (frontend)"],
+  tasks:["Sets up the Express + TypeScript backend and the MongoDB Atlas cluster","Builds the User model and the register and login API (bcrypt + JWT)","Builds the auth middleware and the profile API (view and edit your details)","Builds the Registration, Login and Profile pages, log out and protected routes","Deploys the backend to Render and writes the backend README"],
   study:[v("node","Express routes, middleware, MongoDB"),s("JWT authentication with Express","mern stack jwt authentication tutorial","Register, log in and log out"),v("ts","TypeScript basics"),s("Mongoose with TypeScript","mongoose typescript express tutorial","Typed models and schemas"),s("Deploy an Express API to Render","deploy express api render mongodb atlas","Get the backend live")],
-  checks:[[1,"Scaffold the backend: Express + TypeScript"],[1,"Create the Atlas cluster and allow 0.0.0.0/0"],[1,".env file plus .gitignore (never commit .env)"],[1,GITLINK],[2,"User model (name, email, hashed password, role)"],[2,"Register, login and logout endpoints (JWT + bcrypt)"],[2,"Auth middleware that protects routes"],[2,"MenuItem model (eatery, name, price, available)"],[2,"Open PR #1 (backend) for review"],[3,"Menu item CRUD endpoints"],[3,"Review model and CRUD endpoints (author-only edit and delete)"],[3,"Only vendors and admins can change menus"],[3,"Review and merge a teammate's PR"],[4,"Frontend API client: fetch helpers and auth token handling"],[4,"Input validation and error handling"],[4,"Open PR #2 (frontend)"],[5,"Deploy the backend to Render"],[5,"Backend README: setup steps and env variables"],[5,"Document the auth, menu and review endpoints"],[6,"Wake the backend a few minutes before presenting"],...END]},
- {id:"gladys",name:"Gladys Anobea Antwi",init:"GA",sid:"22376230",role:"Research & Documentation",
-  feature:"Real eatery data, the About page and the project documentation",models:[],branches:["feat/seed-data-gladys (backend)","feat/about-page-gladys (frontend)"],
-  tasks:["Researches and collects real data on eateries around Legon","Writes the seed script that loads the real data into Atlas","Builds the About / Help page and adds real eatery photos and text","Compiles the full API documentation and the READMEs"],
-  study:[v("mern","How the whole stack fits together"),s("MongoDB Atlas setup","mongodb atlas tutorial for beginners","Cloud database basics"),s("Seed a MongoDB database with Mongoose","mongoose seed database script node","Load the real eatery data"),v("react","Building the About page"),s("Writing REST API documentation","how to write rest api documentation","The API docs we submit")],
-  checks:[[1,"Make the shared Google Sheet for eatery data"],[1,"Collect data on 20–30 eateries"],[1,GITLINK],[2,"Seed script that loads the real data"],[2,"Add the real categories to the seed data"],[2,"Open PR #1 (backend) for review"],[3,"About / Help page"],[3,"Add real eatery photos and descriptions"],[3,"Review and merge a teammate's PR"],[4,"Survey 10+ students about the app"],[4,"Open PR #2 (frontend)"],[5,"Full API docs: method, path, body, response, auth"],[5,"Add screenshots to the READMEs"],...END]},
- {id:"marcia",name:"Marcia Salifu",init:"MS",sid:"22306513",role:"UI/UX Designer & QA",
-  feature:"The app's look, ratings and reviews on screen, and testing",models:[],branches:["feat/api-tests-marcia (backend)","feat/ui-components-marcia (frontend)"],
-  tasks:["Designs the app in Figma (a bonus mark)","Sets up the Tailwind theme and shared UI components","Builds the star rating and reviews on the Eatery page","Writes API tests for the eatery, review and favourite endpoints","Tests the app with 10+ students with Wendy"],
-  study:[v("whatfigma","Start here if Figma is new"),v("figma","Frames, components and prototypes"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Theme, spacing, responsive classes"),v("react","Building the review components"),s("Testing an Express API with Jest and Supertest","jest supertest express api testing tutorial","API tests for eateries and reviews")],
-  checks:[[1,"Wireframes in Figma"],[1,"Tailwind theme: colours and fonts"],[1,GITLINK],[2,"High-fidelity Figma mockups"],[2,"API tests for the eatery endpoints"],[2,"Open PR #1 (backend) for review"],[3,"Star rating and reviews on the Eatery page"],[3,"Shared components: buttons, cards, modals"],[3,"Review and merge a teammate's PR"],[4,"Check phone, tablet and desktop against the designs"],[4,"Test with 10+ students"],[4,"Open PR #2 (frontend)"],[5,"API tests for the review and favourite endpoints"],[5,"Share the final bug list and fixes"],...END]}
+  checks:[[1,"Scaffold the backend: Express + TypeScript"],[1,"Create the Atlas cluster and allow 0.0.0.0/0"],[1,".env file plus .gitignore (never commit .env)"],[1,GITLINK],[1,"Share the auth method and protected-route approach with the team"],
+    [2,"User model (name, email, phone, hashed password, role)"],[2,"Register and login endpoints (bcrypt + JWT)"],[2,"Auth middleware that protects routes"],[2,"Profile endpoints: GET and PATCH /api/users/me"],[2,"Open PR #1 (backend) for review"],
+    [3,"Registration page (name, email, phone, password)"],[3,"Login page (email or phone, and password)"],[3,"Profile page to view and edit your details"],[3,"Log out and protected routes in React"],[3,"Open PR #2 (frontend)"],[3,"Review and merge a teammate's PR (1 of 2)"],
+    [4,"Test auth with valid and invalid inputs"],[4,"Input validation and consistent error responses"],[4,"Review and merge a teammate's PR (2 of 2)"],
+    [5,"Deploy the backend to Render"],[5,"Backend README: setup steps and env variables"],[5,"Document the auth and profile endpoints"],[6,"Wake the backend a few minutes before presenting"],...END]},
+ {id:"gladys",name:"Gladys Anobea Antwi",init:"GA",sid:"22376230",role:"Delivery Management, Ratings & Reviews",
+  feature:"Order tracking after checkout, plus ratings and reviews",models:["Review"],branches:["feature/delivery-reviews (backend)","feature/delivery-reviews (frontend)"],
+  tasks:["Builds delivery status on orders: Pending, Confirmed, Preparing, Out for Delivery, Delivered, Cancelled","Builds the order-status API (updates restricted to authorised users)","Builds the Review model and API: only delivered orders, one review per order","Builds the order-tracking page, the rating and review form, and reviews on restaurant pages","Compiles the full API documentation"],
+  study:[v("fullstack","Builds a movie-review API, close to ours"),v("mern","How the whole stack fits together"),s("Order status tracking with MERN","mern order tracking status tutorial","Order status stages"),v("react","Building the tracking page and review form"),s("Writing REST API documentation","how to write rest api documentation","The API docs we submit")],
+  checks:[[1,"Agree order IDs and status values with Wendy"],[1,GITLINK],[1,"Clone both repos and run them"],
+    [2,"Delivery status on orders (Pending → Delivered or Cancelled)"],[2,"Order status endpoints: GET, and PATCH for authorised users"],[2,"Review model (user, restaurant, order, rating, comment)"],[2,"Review endpoints: delivered orders only, no duplicates"],[2,"Open PR #1 (backend) for review"],
+    [3,"Order-tracking page with the current status"],[3,"Rating and review form for completed orders"],[3,"Reviews and rating summary on restaurant pages"],[3,"Open PR #2 (frontend)"],[3,"Review and merge a teammate's PR (1 of 2)"],
+    [4,"Test reviews and status changes with valid and invalid inputs"],[4,"Loading, empty and error states for tracking and reviews"],[4,"Review and merge a teammate's PR (2 of 2)"],
+    [5,"Document the delivery and review endpoints"],[5,"Full API docs: method, path, body, response, auth"],...END]},
+ {id:"marcia",name:"Marcia Salifu",init:"MS",sid:"22306513",role:"Restaurant Menus & Food Availability",
+  feature:"Menus: food items, prices, categories and availability",models:["MenuItem"],branches:["feature/menu-availability (backend)","feature/menu-availability (frontend)"],
+  tasks:["Builds the MenuItem model, linked to its restaurant","Builds the menu API with category and availability filters, and availability updates for authorised users","Builds the menu page, food item cards, Available / Unavailable labels and category filters","Collects real menus and prices from eateries around Legon","Leads the Figma design (a bonus mark) agreed at the styling meeting"],
+  study:[v("whatfigma","Start here if Figma is new"),v("react","Building the menu page"),v("node","Express routes, query filters, MongoDB"),s("Tailwind CSS for beginners","tailwind css tutorial for beginners","Cards, labels, responsive grids"),s("Mongoose with TypeScript","mongoose typescript express tutorial","Typed models and schemas")],
+  checks:[[1,"Agree restaurant IDs with Joseph, and menu-item fields with Wendy"],[1,GITLINK],[1,"Collect real menus and prices from eateries around Legon"],[1,"Figma wireframes from the styling meeting (bonus)"],
+    [2,"MenuItem model (restaurant, name, description, category, price, image, available)"],[2,"Menu endpoint per restaurant, with category and availability filters"],[2,"Availability update endpoint for authorised users"],[2,"Validate prices and that items belong to the restaurant"],[2,"Open PR #1 (backend) for review"],
+    [3,"Menu page for each restaurant"],[3,"Food item cards with image, description and price"],[3,"Available / Unavailable labels and category filters"],[3,"Open PR #2 (frontend)"],[3,"Review and merge a teammate's PR (1 of 2)"],
+    [4,"Test menus with valid and invalid inputs"],[4,"Check phone, tablet and desktop against the designs"],[4,"Review and merge a teammate's PR (2 of 2)"],
+    [5,"Document the menu endpoints"],[5,"Add screenshots to the READMEs"],...END]}
 ];
-export const PH = ["Setup","Models & auth","Core features","Polish & responsive","Deploy & document","Present"];
+export const PH = ["Planning & setup","Module development","Integration","Testing & refinement","Deploy & document","Present"];
 export const MILES: [string, string][] = [
-  ["Setup done","Assignment accepted, both repos scaffolded, Atlas cluster ready, everyone's Git linked"],
-  ["Models & auth work","All 6 models built; register, log in, log out work"],
-  ["Core CRUD end to end","Eateries, menus, reviews and favourites work from the UI"],
-  ["Polished & responsive","Phone, tablet and desktop; everyone has opened 2 PRs"],
+  ["Planned & set up","Roles, pages, fields and API contracts agreed; repos, React app, Express API and Atlas ready; everyone's Git linked"],
+  ["Modules built","Each module's models, endpoints and pages work with sample data"],
+  ["Integrated","The full journey works: sign up, find a restaurant, menu, cart, order, track, review"],
+  ["Tested & responsive","Valid and invalid inputs tested on phone, tablet and desktop; everyone has merged 2 PRs"],
   ["Live & documented","Frontend and backend online; READMEs and API docs done"],
   ["Presented","Reflections uploaded; everyone presents their part"]
 ];
 export const REQS: [string, string][] = [
-  ["crud","Full CRUD on our main data (eateries, menus)"],["auth","Authentication: register, log in, log out"],["models","At least 5 models, each with real data"],["resp","Clean UI on phone, tablet and desktop"],
+  ["crud","Full CRUD on our main data (restaurants, menus, carts, orders, reviews)"],["auth","Authentication: register, log in, log out"],["models","At least 5 models, each with real data"],["resp","Clean UI on phone, tablet and desktop"],
   ["live-fe","Frontend live (Vercel or Netlify)"],["live-be","Backend live (Render)"],["readme-fe","README in the frontend repo, with env variables"],["readme-be","README in the backend repo, with env variables"],
   ["api","API docs: method, path, request body, response, auth needed"],["env","No .env file committed; secrets in environment variables"],["atlas","Atlas Network Access allows 0.0.0.0/0"],["figma","Figma design (bonus)"]
 ];
-export const MODELS: [string, string, string][] = [["User","Accounts: name, email, hashed password, role","roland"],["Eatery","Name, location, hours, phone, price range, images","joseph"],["MenuItem","Dish, price and availability for an eatery","roland"],["Review","Rating and comment from a user on an eatery","roland"],["Category","Local, continental, snacks, drinks…","joseph"],["Favorite","An eatery a user has saved","joseph"]];
-export const GT = {fe:3, be:3, total:8, pro:2, prr:1};
+export const MODELS: [string, string, string][] = [["User","Accounts: name, email, phone, hashed password, role","roland"],["Restaurant","Name, description, address, area, cuisine, image, opening hours","joseph"],["MenuItem","Dish, category, price and availability for a restaurant","marcia"],["Cart","A user's chosen menu items and quantities","wendy"],["Order","Items snapshot, address, totals and delivery status","wendy"],["Review","Rating and comment on a delivered order","gladys"]];
+export const GT = {fe:3, be:3, total:8, pro:2, prr:2};
 
 export const CURRENT_WEEK = 6;
+
+/** Events loaded by the seed. Ghana is on GMT (UTC+0) all year, so 20:00Z is 8:00 pm in Accra. */
+export const EVENTS = [
+  {
+    title: "Team meeting: styling and merge plan",
+    details: "Agree on the shared styling (colours, fonts, components) so our branches merge cleanly, and sort out any issues. Each of us works full stack on one feature with 8+ commits, and reviews and merges at least 2 teammates' PRs. Never merge your own.",
+    startsAt: "2026-12-02T20:00:00Z",
+    durationMinutes: 60,
+    kind: "meeting" as const,
+    online: true,
+    room: "team",
+  },
+];

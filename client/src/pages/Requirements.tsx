@@ -26,17 +26,18 @@ export default function Requirements() {
         <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
           <div className="box"><h3>Git rules for every member</h3>
             <ul className="plain">
-              <li>Work on a feature branch, never on <code>main</code>. Name it <code>feat/&lt;feature&gt;-&lt;your name&gt;</code>, e.g. <code>feat/about-page-gladys</code>.</li>
-              <li>Merge every branch through a pull request. A different member reviews and merges it; you can't merge your own.</li>
-              <li>Open at least <b>2</b> pull requests, and review and merge at least <b>1</b>.</li>
-              <li>Make at least <b>8</b> real commits, with at least <b>3</b> in each repository.</li>
+              <li>Work on your feature branch, never on <code>main</code>: <code>feature/&lt;your module&gt;</code>, e.g. <code>feature/restaurant-discovery</code>. Pull the latest changes before you start.</li>
+              <li>Merge every branch through a pull request that a teammate reviews and merges. <b>Never merge your own PR: that's a zero.</b></li>
+              <li>Open at least <b>{GT.pro}</b> pull requests, and review and merge at least <b>{GT.prr}</b> of your teammates' PRs.</li>
+              <li>Make at least <b>{GT.total}</b> real commits on your feature, frontend and backend, with at least <b>{GT.fe}</b> in each repository.</li>
+              <li>Resolve merge conflicts with the teammate involved; never force-push over shared work.</li>
               <li>Empty, whitespace-only and README-only commits don't count.</li>
               <li>Link your Git email to your GitHub account, or your commits won't be credited.</li>
             </ul>
             <div id="gitTeam" className="gteam">
               {members.map(m => {
                 const g = G(git, m.slug);
-                return <Link key={m.slug} to={"/" + m.slug} className={gitOk(git, m.slug, GT) ? "ok" : ""}><b>{first(m)}</b><span>{g.fe + g.be}/8 commits · {g.pro}/2 PRs · {g.prr}/1 merged</span></Link>;
+                return <Link key={m.slug} to={"/" + m.slug} className={gitOk(git, m.slug, GT) ? "ok" : ""}><b>{first(m)}</b><span>{g.fe + g.be}/{GT.total} commits · {g.pro}/{GT.pro} PRs · {g.prr}/{GT.prr} merged</span></Link>;
               })}
             </div>
           </div>

@@ -18,7 +18,7 @@ export default function Team() {
       <div className="hero">
         <div>
           <h1>Who's cooking what for Choply</h1>
-          <p className="lede">Our DCIT323 final project: a full-stack web app that helps students find food in and around the University of Ghana, Legon. It has to be live by Week 11, and each of us presents our own part. Pick your name to see your feature, your Git targets, what to study and your checklist.</p>
+          <p className="lede">Our DCIT323 final project: a full-stack food delivery app for students in and around the University of Ghana, Legon. Find a restaurant, order from its menu and track the delivery. Each of us builds one feature end to end, frontend and backend. It has to be live by Week 11, and each of us presents our own part. Pick your name to see your feature, your Git targets, what to study and your checklist.</p>
           <div style={{ marginTop: 24 }}>
             <div className="big"><span id="allPct">{p}%</span> <small>done</small></div>
             <Meter pct={p} style={{ marginTop: 12 }} />
@@ -41,7 +41,7 @@ export default function Team() {
                   <span className="meta"> · {m.role}</span>
                   <Meter pct={mp} />
                   <span className="meta">
-                    <span>{"Videos " + vc + "/" + vids.length}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/8 commits, " + g.pro + "/2 PRs"}</span>
+                    <span>{"Videos " + vc + "/" + vids.length}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/" + GT.total + " commits, " + g.pro + "/" + GT.pro + " PRs, " + g.prr + "/" + GT.prr + " merged"}</span>
                   </span>
                 </span>
                 <span className="pct">{mp}%</span>
@@ -59,9 +59,9 @@ export default function Team() {
           </div>
           <p className="note">Both repositories are created on LabClassroom once the group leader accepts the assignment.</p>
         </div>
-        <div className="later"><b>Later versions</b><p>Online payments (e.g. Mobile Money) and ordering come after the course project. They aren't part of what we're graded on.</p></div>
+        <div className="later"><b>Later versions</b><p>Real online payments (e.g. Mobile Money) come after the course project. For now checkout is simulated, and payments aren't part of what we're graded on.</p></div>
       </div>
-      <Link className="cta" to="/designs"><h3>See how Choply's pages will look</h3><span>Home · Explore · Eatery · Log in · Vendor dashboard →</span></Link>
+      <Link className="cta" to="/designs"><h3>See how Choply's pages will look</h3><span>Home · Restaurants · Menu · Cart · Tracking · Log in →</span></Link>
     </div></section>
   );
 }
