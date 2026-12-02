@@ -2,13 +2,15 @@ import { useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useHub } from "../lib/hub";
 import { first } from "../lib/logic";
+import { EventBanner, NotifyBell, useReminders } from "./Notify";
 
-const VIEWS = ["team", "roadmap", "requirements", "designs"] as const;
+const VIEWS = ["team", "roadmap", "requirements", "designs", "meetings"] as const;
 
 export default function Layout() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const { user, logout, members } = useHub();
+  useReminders();
 
   // Old hub links used #team, #roadmap, #joseph…; send them to the matching route.
   useEffect(() => {
@@ -20,7 +22,8 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   const seg = pathname.split("/")[1] || "team";
-  const active = (VIEWS as readonly string[]).includes(seg) ? seg : seg === "login" || seg === "register" ? "" : "team";
+  const active = seg === "meet" ? "meetings" : (VIEWS as readonly string[]).includes(seg) ? seg : seg === "login" || seg === "register" ? "" : "team";
+  const inMeeting = seg === "meet";
   const me = user ? members.find(m => m.slug === user.member) : undefined;
 
   return (
@@ -32,6 +35,8 @@ export default function Layout() {
           <Link to="/roadmap" aria-current={active === "roadmap" ? "page" : undefined}>Roadmap</Link>
           <Link to="/requirements" aria-current={active === "requirements" ? "page" : undefined}>Requirements</Link>
           <Link to="/designs" aria-current={active === "designs" ? "page" : undefined}>Page designs</Link>
+          <Link to="/meetings" aria-current={active === "meetings" ? "page" : undefined}>Meetings</Link>
+          <NotifyBell />
           {user ? (
             <>
               <Link to={"/" + user.member} className="me" title={`Logged in as ${user.name}`}>{me ? first(me) : user.name.split(" ")[0]}</Link>
@@ -42,12 +47,13 @@ export default function Layout() {
           )}
         </nav>
       </div></header>
+      <EventBanner />
 
       <main>
         <Outlet />
       </main>
 
-      <footer className="band"><div className="wrap">Choply · Group G27, Anthropic Vibes · DCIT323 Multimedia and Web Design · University of Ghana, Legon</div></footer>
+      {inMeeting ? null : <footer className="band"><div className="wrap">Choply · Group G27, Anthropic Vibes · DCIT323 Multimedia and Web Design · University of Ghana, Legon</div></footer>}
     </>
   );
 }

@@ -9,6 +9,8 @@ import videos from "./routes/videos";
 import git from "./routes/git";
 import requirements from "./routes/requirements";
 import settings from "./routes/settings";
+import events from "./routes/events";
+import { roomsSummary } from "./meet/socket";
 import { errorHandler, notFound } from "./middleware/error";
 
 export function createApp() {
@@ -32,6 +34,8 @@ export function createApp() {
   api.use("/git", git);
   api.use("/requirements", requirements);
   api.use("/settings", settings);
+  api.use("/events", events);
+  api.get("/meet/rooms", (_req, res) => { res.json(roomsSummary()); });
   api.use(notFound);
   app.use("/api", api);
 

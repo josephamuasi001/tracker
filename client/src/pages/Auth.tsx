@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
+
+/** After logging in, go back to ?next=/some/path (same site only), else to your own page. */
+function useNext(member?: string) {
+  const [q] = useSearchParams();
+  const next = q.get("next") || "";
+  return next.startsWith("/") && !next.startsWith("//") ? next : member ? "/" + member : "/team";
+}
 import { useHub } from "../lib/hub";
 
 function useSubmit(fn: () => Promise<void>) {
@@ -16,11 +23,13 @@ function useSubmit(fn: () => Promise<void>) {
 
 export function Login() {
   const { user, login } = useHub();
+  const next = useNext(user?.member);
+  const [q] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // Once logged in, the <Navigate> below takes you to your own member page.
   const { busy, error, onSubmit } = useSubmit(() => login(email, password));
-  if (user) return <Navigate to={"/" + user.member} replace />;
+  if (user) return <Navigate to={next} replace />;
 
   return (
     <section data-view="login" className="band on"><div className="wrap">
@@ -31,7 +40,7 @@ export function Login() {
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
         {error ? <p className="err" role="alert">{error}</p> : null}
         <button className="btn" type="submit" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
-        <p className="note" style={{ margin: 0 }}>New here? <Link to="/register">Create an account</Link></p>
+        <p className="note" style={{ margin: 0 }}>New here? <Link to={"/register" + (q.get("next") ? "?next=" + encodeURIComponent(q.get("next")!) : "")}>Create an account</Link></p>
       </form>
     </div></section>
   );
@@ -39,6 +48,7 @@ export function Login() {
 
 export function Register() {
   const { user, register, members, ready, reloadMembers } = useHub();
+  const next = useNext(user?.member);
   const [f, setF] = useState({ name: "", email: "", password: "", member: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const { busy, error, onSubmit } = useSubmit(async () => {
@@ -46,7 +56,7 @@ export function Register() {
     await register(f);
   });
   useEffect(() => { if (ready) void reloadMembers().catch(() => {}); }, [ready, reloadMembers]);
-  if (user) return <Navigate to={"/" + user.member} replace />;
+  if (user) return <Navigate to={next} replace />;
 
   return (
     <section data-view="register" className="band on"><div className="wrap">
