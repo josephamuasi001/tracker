@@ -140,6 +140,19 @@ export function attachMeetings(server: HttpServer) {
       io.to(roomId).emit("chat", msg);
     });
 
+    // Ask one person (or everyone) to unmute. Browsers never let anyone switch on someone
+    // else's microphone, so this shows them a prompt with an Unmute button.
+    let lastAsk = 0;
+    socket.on("ask-unmute", (payload: unknown) => {
+      const p = me(), r = room();
+      if (!p || !r || !roomId || Date.now() - lastAsk < 3000) return;
+      lastAsk = Date.now();
+      const to = (payload as { to?: unknown })?.to;
+      const msg = { from: socket.id, name: p.name };
+      if (to === "all") socket.to(roomId).emit("ask-unmute", msg);
+      else if (typeof to === "string" && r.people.has(to)) io.to(to).emit("ask-unmute", msg);
+    });
+
     socket.on("reaction", (payload: unknown) => {
       const p = me();
       const emoji = String((payload as { emoji?: unknown })?.emoji ?? "");

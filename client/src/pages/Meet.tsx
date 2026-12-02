@@ -34,6 +34,64 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <section className="band on"><div className="wrap">{children}</div></section>;
 }
 
+/* ------------------------------ sound levels ------------------------------ */
+
+/**
+ * Listens to audio tracks and reports a level per id: 0 silent, 1–3 speaking (louder = higher).
+ * Used for the green "speaking" glow on tiles and the mic test in the lobby.
+ */
+function useLevels(sources: { id: string; track?: MediaStreamTrack | null; on: boolean }[]) {
+  const list = useRef(sources);
+  list.current = sources;
+  const [levels, setLevels] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const ctx = new AudioContext();
+    const silent = ctx.createGain();
+    silent.gain.value = 0;
+    silent.connect(ctx.destination); // keeps the analysers running in every browser, without playing anything
+    const nodes = new Map<string, { track: MediaStreamTrack; src: MediaStreamAudioSourceNode; an: AnalyserNode; buf: Uint8Array<ArrayBuffer> }>();
+    const wake = () => { if (ctx.state === "suspended") void ctx.resume(); };
+    window.addEventListener("pointerdown", wake);
+    wake();
+    const t = setInterval(() => {
+      const seen = new Set<string>();
+      for (const s of list.current) {
+        const track = s.track;
+        if (!track || track.readyState !== "live") continue;
+        seen.add(s.id);
+        const cur = nodes.get(s.id);
+        if (cur && cur.track === track) continue;
+        cur?.src.disconnect();
+        try {
+          const src = ctx.createMediaStreamSource(new MediaStream([track]));
+          const an = ctx.createAnalyser();
+          an.fftSize = 512;
+          src.connect(an);
+          an.connect(silent);
+          nodes.set(s.id, { track, src, an, buf: new Uint8Array(an.fftSize) });
+        } catch { /* not ready yet */ }
+      }
+      for (const [id, n] of nodes) if (!seen.has(id)) { n.src.disconnect(); nodes.delete(id); }
+      const next: Record<string, number> = {};
+      for (const [id, n] of nodes) {
+        n.an.getByteTimeDomainData(n.buf);
+        let sum = 0;
+        for (const v of n.buf) { const x = (v - 128) / 128; sum += x * x; }
+        const rms = Math.sqrt(sum / n.buf.length);
+        const on = list.current.find(x => x.id === id)?.on;
+        next[id] = on && rms > 0.015 ? (rms > 0.1 ? 3 : rms > 0.045 ? 2 : 1) : 0;
+      }
+      setLevels(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    }, 150);
+    return () => { clearInterval(t); window.removeEventListener("pointerdown", wake); nodes.forEach(n => n.src.disconnect()); void ctx.close(); };
+  }, []);
+  return levels;
+}
+
+function Bars({ level }: { level: number }) {
+  return <span className={"lvl l" + level} aria-hidden="true"><i /><i /><i /></span>;
+}
+
 /* ------------------------------ lobby ------------------------------ */
 
 function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => void }) {
@@ -70,6 +128,8 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
     v.srcObject = cam && media?.cam ? new MediaStream([media.cam]) : null;
   }, [cam, media]);
 
+  const micLevel = useLevels([{ id: "me", track: media?.mic, on: mic }]).me ?? 0;
+
   const join = () => {
     joined.current = true;
     onJoin(new MeetingClient(room, getToken() || "", media?.mic ?? null, media?.cam ?? null, { mic, cam }));
@@ -88,6 +148,13 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
         <div className="lobbyside">
           {media === null ? <p className="note">Asking for your camera and microphone… allow them in the browser prompt.</p> : null}
           {media?.error ? <p className="err">{media.error} You can still join, listen and chat.</p> : null}
+          {media?.mic ? (
+            <div className="mictest" aria-live="polite">
+              <span>Mic test:</span>
+              <span className={"mictest-bar l" + micLevel}><span /></span>
+              <b>{!mic ? "mic off" : micLevel ? "we can hear you ✓" : "say something…"}</b>
+            </div>
+          ) : null}
           <div className="lobbybtns">
             <button type="button" className={"chip" + (mic ? " on" : "")} aria-pressed={mic} disabled={!media?.mic} onClick={() => setMic(x => !x)}>{mic ? "🎙 Mic on" : "🔇 Mic off"}</button>
             <button type="button" className={"chip" + (cam ? " on" : "")} aria-pressed={cam} disabled={!media?.cam} onClick={() => setCam(x => !x)}>{cam ? "📷 Camera on" : "📷 Camera off"}</button>
@@ -106,6 +173,7 @@ interface TileProps {
   id: string; stream: MediaStream | null; self?: boolean; showVideo: boolean; mirror?: boolean;
   name: string; initials: string; mic: boolean; hand: boolean; sharing: boolean; conn?: string; member?: string;
   big?: boolean; reaction?: { emoji: string; key: number }; onVideo: (id: string, v: HTMLVideoElement | null) => void; blocked?: boolean;
+  level?: number; onSoundBlocked?: () => void;
 }
 
 function Tile(p: TileProps) {
@@ -115,16 +183,17 @@ function Tile(p: TileProps) {
     if (!v) return;
     v.muted = !!p.self;
     if (v.srcObject !== p.stream) v.srcObject = p.stream;
-    if (p.stream) v.play().catch(() => {});
-  }, [p.stream, p.self]);
+    // Browsers (often iPhone Safari) may refuse to play sound until you tap: offer a button then.
+    if (p.stream) v.play().catch(e => { if (!p.self && (e as { name?: string })?.name === "NotAllowedError") p.onSoundBlocked?.(); });
+  }, [p.stream, p.self]); // eslint-disable-line react-hooks/exhaustive-deps
   const { id, onVideo } = p;
   useEffect(() => { onVideo(id, ref.current); return () => onVideo(id, null); }, [id, onVideo]);
   const connecting = !p.self && p.conn !== "connected";
   return (
-    <div className={"mtile" + (p.big ? " mbig" : "")} data-peer={p.id}>
+    <div className={"mtile" + (p.big ? " mbig" : "") + (p.level ? " speaking" : "")} data-peer={p.id}>
       <video ref={ref} autoPlay playsInline className={(p.mirror ? "mirror " : "") + (p.showVideo ? "" : "off")} />
       {!p.showVideo ? <div className="mav"><Avatar slug={p.member} fallback={p.initials} className="mavc" /></div> : null}
-      <div className="mname">{p.mic ? null : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self && !p.big ? " (you)" : ""}</div>
+      <div className="mname">{p.mic ? <Bars level={p.level ?? 0} /> : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self && !p.big ? " (you)" : ""}</div>
       {p.hand ? <div className="mhand" title="Hand raised" aria-label="Hand raised">✋</div> : null}
       {p.sharing && !p.big ? <div className="mshare">Sharing screen</div> : null}
       {connecting ? <div className={"mconn" + (p.blocked ? " bad" : "")}>{p.blocked ? "Can't connect: a network is blocking the call" : p.conn === "failed" || p.conn === "disconnected" ? "Reconnecting…" : "Connecting…"}</div> : null}
@@ -147,6 +216,9 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
   const videos = useRef(new Map<string, HTMLVideoElement>());
   const recorder = useRef<MeetingRecorder | null>(null);
   const tilesRef = useRef<RecTile[]>([]);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [ask, setAsk] = useState<{ name: string; key: number } | null>(null);
+  const onSoundBlocked = useCallback(() => setSoundBlocked(true), []);
 
   const onVideo = useCallback((id: string, v: HTMLVideoElement | null) => { if (v) videos.current.set(id, v); else videos.current.delete(id); }, []);
 
@@ -157,6 +229,10 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
         const id = Date.now() + Math.random();
         setToasts(t => [...t.slice(-3), { id, text: e.text }]);
         setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4500);
+      } else if (e.type === "askUnmute") {
+        const key = Date.now();
+        setAsk({ name: e.name, key });
+        setTimeout(() => setAsk(a => (a?.key === key ? null : a)), 20000);
       } else {
         const key = Date.now() + Math.random();
         const who = e.from === client.selfId ? "self" : e.from;
@@ -231,6 +307,11 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
   const self = { id: "self", stream: client.camView, self: true, showVideo: !!client.camView, mirror: true, name: user?.name ?? "You", initials: initialsOf(user?.name), member: user?.member, mic: s.mic, hand: s.hand, sharing: s.sharing };
   const sharer = s.sharing ? null : peers.find(p => p.sharing) ?? null;
   const galleryPeers = peers.filter(p => p !== sharer);
+  const levels = useLevels([
+    { id: "self", track: client.mic, on: s.mic },
+    ...peers.map(p => ({ id: p.id, track: p.stream.getAudioTracks()[0], on: p.mic })),
+  ]);
+  const mutedPeers = peers.filter(p => !p.mic);
 
   // What the recorder draws (kept fresh on every render).
   tilesRef.current = [
@@ -264,11 +345,26 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
       {!client.hasRelay && client.status === "joined" ? (
         <div className="relaywarn" role="status">No relay server is set up yet, so people on mobile data or strict Wi-Fi may not be able to see or hear each other.</div>
       ) : null}
+      {client.status === "joined" && (!client.mic || client.micError) ? (
+        <div className="micwarn" role="alert">
+          <span>🎙 {client.micError || "Your microphone isn't on, so nobody can hear you."}</span>
+          <button type="button" className="btn sm" onClick={() => void client.toggleMic()}>Turn on microphone</button>
+        </div>
+      ) : null}
+      {soundBlocked ? (
+        <div className="soundwarn" role="alert">
+          <span>🔈 Your browser paused the sound from the others.</span>
+          <button type="button" className="btn sm" onClick={() => {
+            document.querySelectorAll<HTMLVideoElement>(".meet video").forEach(v => { if (!v.muted) void v.play().catch(() => {}); });
+            setSoundBlocked(false);
+          }}>Turn on sound</button>
+        </div>
+      ) : null}
       <div className="meet-main">
         <div className={"stage" + (sharer || s.sharing ? " spot" : "")}>
           {sharer ? (
             <div className="spotlight">
-              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} blocked={sharer.blocked} big reaction={reactions[sharer.id]} onVideo={onVideo} />
+              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} blocked={sharer.blocked} big reaction={reactions[sharer.id]} onVideo={onVideo} level={levels[sharer.id]} onSoundBlocked={onSoundBlocked} />
             </div>
           ) : s.sharing ? (
             <div className="spotlight selfspot">
@@ -280,9 +376,9 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
             </div>
           ) : null}
           <div className={"gallery n" + Math.min(count, 9)}>
-            <Tile {...self} reaction={reactions.self} onVideo={onVideo} />
+            <Tile {...self} reaction={reactions.self} onVideo={onVideo} level={levels.self} />
             {galleryPeers.map(p => (
-              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} member={p.member} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} />
+              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} member={p.member} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} level={levels[p.id]} onSoundBlocked={onSoundBlocked} />
             ))}
           </div>
         </div>
@@ -290,12 +386,15 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
         {panel ? (
           <aside className="mpanel" aria-label={panel === "chat" ? "Chat" : "Participants"}>
             <div className="mp-head"><h3>{panel === "chat" ? "Chat" : `People (${count})`}</h3><button type="button" className="eb-x" aria-label="Close panel" onClick={() => setPanel(null)}>×</button></div>
+            {panel === "people" && mutedPeers.length ? (
+              <div className="askall"><button type="button" className="btn sm ghost" onClick={() => { client.askUnmute("all"); setToasts(t => [...t, { id: Date.now(), text: "Asked everyone who's muted to unmute" }]); }}>🎙 Ask everyone to unmute</button></div>
+            ) : null}
             {panel === "chat" ? <Chat client={client} /> : (
               <ul className="plist">
                 <li><Avatar slug={user?.member} fallback={self.initials} className="pav" /><span>You</span><span className="picons">{s.hand ? "✋ " : ""}{s.mic ? "🎙" : "🔇"} {s.cam ? "📷" : ""}{s.sharing ? " 🖥" : ""}</span></li>
                 {peers.map(p => (
                   <li key={p.id}><Avatar slug={p.member} fallback={p.initials} className="pav" /><span>{p.name}<small className="pvia">{p.conn === "connected" ? (p.via === "relay" ? "connected via relay" : p.via === "direct" ? "connected directly" : "connected") : p.blocked ? "can't connect" : "connecting…"}</small></span>
-                    <span className="picons">{p.hand ? <button type="button" className="linkbtn" onClick={() => client.lowerHand(p.id)}>Lower ✋</button> : null} {p.mic ? "🎙" : "🔇"} {p.cam ? "📷" : ""}{p.sharing ? " 🖥" : ""}</span></li>
+                    <span className="picons">{p.hand ? <button type="button" className="linkbtn" onClick={() => client.lowerHand(p.id)}>Lower ✋</button> : null}{!p.mic ? <button type="button" className="linkbtn" onClick={() => { client.askUnmute(p.id); setToasts(t => [...t, { id: Date.now(), text: `Asked ${p.name} to unmute` }]); }}>Ask to unmute</button> : null} {p.mic ? <Bars level={levels[p.id] ?? 0} /> : "🔇"} {p.cam ? "📷" : ""}{p.sharing ? " 🖥" : ""}</span></li>
                 ))}
               </ul>
             )}
@@ -318,6 +417,13 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
         <button type="button" className="mctl leave" onClick={() => void leave()}><span className="ic">⏏</span><span>Leave</span></button>
       </div>
 
+      {ask && !s.mic ? (
+        <div className="askprompt" role="alertdialog" aria-label="Asked to unmute">
+          <span>🎙 <b>{ask.name}</b> is asking you to unmute.</span>
+          <button type="button" className="btn sm" onClick={() => { void client.toggleMic(); setAsk(null); }}>Unmute</button>
+          <button type="button" className="linkbtn" onClick={() => setAsk(null)}>Not now</button>
+        </div>
+      ) : null}
       <div className="toasts" aria-live="polite">{toasts.map(t => <div className="toast" key={t.id}>{t.text}</div>)}</div>
     </div>
   );

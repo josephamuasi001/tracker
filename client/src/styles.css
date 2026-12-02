@@ -663,3 +663,26 @@ nav.views a.chatlink{position:relative}
   .road-car svg{animation:carhum .35s ease-in-out infinite alternate}
   @keyframes carhum{from{transform:translateY(-.4px)}to{transform:translateY(.4px)}}
 }
+
+/* ---- Meeting sound: speaking glow, level bars, warnings, ask-to-unmute ---- */
+.mtile{transition:box-shadow .15s}
+.mtile.speaking{box-shadow:0 0 0 3px #5fd39a,0 0 18px -2px #5fd39acc}
+.lvl{display:inline-flex;align-items:flex-end;gap:2px;height:12px;margin-right:6px;vertical-align:-1px}
+.lvl i{width:3px;border-radius:2px;background:#ffffff80;height:4px;transition:height .12s,background .12s}
+.lvl.l1 i:nth-child(1),.lvl.l2 i:nth-child(-n+2),.lvl.l3 i{background:#5fd39a}
+.lvl.l1 i:nth-child(1){height:6px}.lvl.l2 i:nth-child(1){height:7px}.lvl.l2 i:nth-child(2){height:10px}
+.lvl.l3 i:nth-child(1){height:8px}.lvl.l3 i:nth-child(2){height:12px}.lvl.l3 i:nth-child(3){height:9px}
+.plist .lvl i{background:#c9bdb2}
+.micwarn,.soundwarn{margin:0 12px 8px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;border-radius:10px;padding:8px 12px;font:700 14px "Nunito Sans"}
+.micwarn{background:#b23a2a;color:#fff}.micwarn .btn{background:#fff;color:#b23a2a}
+.soundwarn{background:#f5c23a;color:#1c1714}.soundwarn .btn{background:#1c1714;color:#fff}
+.micwarn span,.soundwarn span{flex:1 1 260px}
+.askall{padding:10px 16px 0}
+.askprompt{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;justify-content:center;
+  background:#f4ece4;color:#1c1714;border-radius:16px;padding:12px 16px;box-shadow:0 18px 40px -12px #000c;font:700 15px "Nunito Sans";max-width:92%}
+.askprompt .linkbtn{color:#7a6d64}
+.mictest{display:flex;align-items:center;gap:10px;font-size:14px}
+.mictest-bar{flex:0 0 140px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.mictest-bar span{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .12s}
+.mictest-bar.l1 span{width:35%}.mictest-bar.l2 span{width:68%}.mictest-bar.l3 span{width:100%}
+@media (prefers-reduced-motion: no-preference){ .askprompt{animation:unfold .25s cubic-bezier(.2,.7,.2,1)} }

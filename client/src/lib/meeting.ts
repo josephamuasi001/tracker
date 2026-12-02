@@ -21,7 +21,17 @@ export interface Peer extends PeerInfo {
 export interface ChatMessage { id: string; from: string; name: string; member: string; text: string; at: number }
 export type MeetEvent =
   | { type: "toast"; text: string }
-  | { type: "reaction"; from: string; name: string; emoji: string };
+  | { type: "reaction"; from: string; name: string; emoji: string }
+  | { type: "askUnmute"; name: string };
+
+/** Plain-language reason a microphone or camera couldn't be used. */
+export function mediaError(e: unknown, what: "Microphone" | "Camera") {
+  const n = (e as { name?: string })?.name;
+  if (n === "NotAllowedError" || n === "SecurityError") return `${what} access is blocked for this site. Click the lock (or settings) icon next to the address, allow the ${what.toLowerCase()}, then try again.`;
+  if (n === "NotFoundError" || n === "OverconstrainedError") return `No ${what.toLowerCase()} was found. Plug one in or check it isn't switched off.`;
+  if (n === "NotReadableError" || n === "AbortError") return `Your ${what.toLowerCase()} is being used by another app (Zoom, Teams, WhatsApp…). Close it and try again.`;
+  return `${what} couldn't be started.`;
+}
 
 type Status = "connecting" | "joined" | "reconnecting" | "error" | "left";
 interface Conn { pc: RTCPeerConnection; initiator: boolean; pending: RTCIceCandidateInit[]; chain: Promise<void>; restarts: number; dropTimer?: ReturnType<typeof setTimeout>; attemptAt: number }
@@ -39,17 +49,19 @@ export const canShareScreen = () => typeof navigator !== "undefined" && !!naviga
 export async function getLocalMedia(wantMic: boolean, wantCam: boolean) {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia) return { mic: null, cam: null, error: "This browser can't use a camera or microphone here (it needs https)." };
+  // Clear voices: cancel echo from speakers, reduce background noise, even out volume.
+  const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   // 640×360 is plenty for meeting tiles and much lighter on mobile data.
   const video = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } };
   let mic: MediaStreamTrack | null = null, cam: MediaStreamTrack | null = null, error = "";
   if (wantMic || wantCam) {
     try {
-      const s = await md.getUserMedia({ audio: wantMic, video: wantCam ? video : false });
+      const s = await md.getUserMedia({ audio: wantMic ? AUDIO : false, video: wantCam ? video : false });
       mic = s.getAudioTracks()[0] ?? null; cam = s.getVideoTracks()[0] ?? null;
     } catch {
       // Try each on its own so one blocked device doesn't block the other.
-      if (wantMic) try { mic = (await md.getUserMedia({ audio: true })).getAudioTracks()[0] ?? null; } catch { error = "Microphone blocked or not found."; }
-      if (wantCam) try { cam = (await md.getUserMedia({ video })).getVideoTracks()[0] ?? null; } catch { error = (error ? error + " " : "") + "Camera blocked or not found."; }
+      if (wantMic) try { mic = (await md.getUserMedia({ audio: AUDIO })).getAudioTracks()[0] ?? null; } catch (e) { error = mediaError(e, "Microphone"); }
+      if (wantCam) try { cam = (await md.getUserMedia({ video })).getVideoTracks()[0] ?? null; } catch (e) { error = (error ? error + " " : "") + mediaError(e, "Camera"); }
     }
   }
   return { mic, cam, error };
@@ -79,6 +91,8 @@ export class MeetingClient {
   private iceServers: RTCIceServer[] = [];
   /** True when the server gave us a TURN relay; without one, people on strict networks can't connect. */
   hasRelay = true;
+  /** Why your microphone isn't available (blocked, missing, busy), shown as a banner. Empty when fine. */
+  micError = "";
   private listeners = new Set<() => void>();
   private joinedOnce = false;
   onEvent: (e: MeetEvent) => void = () => {};
@@ -157,6 +171,7 @@ export class MeetingClient {
       this.changed();
     });
     s.on("reaction", (r: { from: string; name: string; emoji: string }) => this.onEvent({ type: "reaction", ...r }));
+    s.on("ask-unmute", ({ name }: { name: string }) => { if (!this.state.mic) this.onEvent({ type: "askUnmute", name }); });
     s.on("recording", ({ recorders, by, on }: { recorders: string[]; by?: string; on?: boolean }) => {
       this.recorders = recorders;
       if (by) this.toast(on ? `⏺ ${by} started recording this meeting` : `${by} stopped recording`);
@@ -319,7 +334,8 @@ export class MeetingClient {
   async toggleMic() {
     if (!this.mic) {
       const { mic, error } = await getLocalMedia(true, false);
-      if (!mic) { this.toast(error || "Couldn't turn on your microphone."); return; }
+      if (!mic) { this.micError = error || "Couldn't turn on your microphone."; this.changed(); return; }
+      this.micError = "";
       this.mic = mic;
       this.replace("audio");
     } else {
@@ -375,6 +391,8 @@ export class MeetingClient {
   toggleHand() { this.state.hand = !this.state.hand; this.sendState(); }
   lowerHand(id: string) { this.socket.emit("lower-hand", { id }); }
   react(emoji: string) { this.socket.emit("reaction", { emoji }); }
+  /** Ask one person (by id) or everyone to unmute: they get a prompt with an Unmute button. */
+  askUnmute(to: string | "all") { this.socket.emit("ask-unmute", { to }); }
   sendChat(text: string) { if (text.trim()) this.socket.emit("chat", { text }); }
   setChatOpen(open: boolean) { this.chatOpen = open; if (open) this.unread = 0; this.changed(); }
   setRecording(on: boolean) { this.socket.emit("recording", { on }); }
