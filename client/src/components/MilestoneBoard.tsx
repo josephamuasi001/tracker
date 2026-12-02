@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useHub } from "../lib/hub";
-import { first, targets } from "../lib/logic";
+import { first, groupWeek, targets } from "../lib/logic";
 import type { Item, Member } from "../lib/types";
 import { Chk } from "./bits";
-import { MilestoneGuideView } from "./Guide";
+import { GuideView, MilestoneGuideView } from "./Guide";
 
 /* One colour and icon per milestone, like a project-phase board. White text on all of them. */
 const ic = (d: ReactNode) => (
@@ -187,8 +187,14 @@ function MilestoneDetail(p: {
   const shown = p.only ? p.list : view === "me" ? p.list.filter(i => i.m.slug === p.me) : p.list;
   const mine = !!p.only && p.only.slug === p.me;
   const whose = p.only ? (mine ? "your" : `${first(p.only)}'s`) : "team";
-  const left = shown.filter(i => !p.done[i.id]);
-  const doneList = shown.filter(i => p.done[i.id]);
+  const teamView = !p.only && view === "team";
+  const shared = teamView ? groupWeek(shown).flatMap(r => ("group" in r ? [r] : [])) : [];
+  const sharedIds = new Set(shared.flatMap(r => r.items.map(i => i.id)));
+  const singles = shown.filter(i => !sharedIds.has(i.id));
+  const left = singles.filter(i => !p.done[i.id]);
+  const doneList = singles.filter(i => p.done[i.id]);
+  const sharedTicks = shared.reduce((t, r) => t + r.items.filter(i => p.done[i.id]).length, 0);
+  const sharedTotal = shared.reduce((t, r) => t + r.items.length, 0);
   const row = (i: Item) => <Chk key={i.id} id={i.id} t={i.t} who={!p.only && view === "team" ? first(i.m) : undefined} owner={i.m.slug} withGuide />;
 
   return (
@@ -212,6 +218,13 @@ function MilestoneDetail(p: {
         </div>
         {!p.me ? <span className="note" style={{ margin: 0 }}><Link to="/login">Log in</Link> to see and tick your own tasks.</span> : null}
       </div>}
+
+      {shared.length ? (
+        <div className="md-shared">
+          <h4><span className="md-dot" /> Everyone does these <em>{sharedTicks} of {sharedTotal} ticks</em></h4>
+          {shared.map(r => <SharedRow key={r.group} text={r.group} items={r.items} me={p.me} done={p.done} />)}
+        </div>
+      ) : null}
 
       <div className="md-cols">
         <div className="md-list todo">
@@ -250,5 +263,31 @@ function MilestoneDetail(p: {
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** One task everyone has to do: a circle per member, green when they've ticked it. Only your own circle can be ticked. */
+function SharedRow({ text, items, me, done }: { text: string; items: Item[]; me?: string; done: Record<string, boolean> }) {
+  const { setDone, guides } = useHub();
+  const [open, setOpen] = useState(false);
+  const guide = guides[items[0]?.id];
+  const all = items.every(i => done[i.id]);
+  return (
+    <div className={"grp md-grp" + (all ? " alldone" : "")}>
+      <div className="md-grpline">
+        <span className="md-grptext">{all ? "✓ " : ""}{text}</span>
+        <span className="dots">
+          {items.map(i => (
+            <label title={`${first(i.m)}: ${done[i.id] ? "done" : "not yet"}`} key={i.id}>
+              <input type="checkbox" data-id={i.id} checked={!!done[i.id]} disabled={!me || me !== i.m.slug}
+                onChange={e => setDone(i.id, e.target.checked)} aria-label={`${text}: ${first(i.m)}`} />
+              <i>{i.m.initials}</i>
+            </label>
+          ))}
+        </span>
+        {guide ? <button type="button" className="gbtn" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "Hide" : "Steps"} <span aria-hidden="true">{open ? "▴" : "▾"}</span></button> : null}
+      </div>
+      {open && guide ? <GuideView guide={guide} /> : null}
+    </div>
   );
 }

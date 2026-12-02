@@ -630,3 +630,14 @@ nav.views a.chatlink{position:relative}
 }
 /* A member's own road on their page */
 .myroad{margin-top:36px}.myroad h2{margin-bottom:4px}.myroad .road-wrap{margin-top:14px}
+
+/* Shared rows (five initials circles) in the team panel */
+.md-shared{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.md-shared h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:800 15px "Nunito Sans"}
+.md-shared h4 em{font-style:normal;margin-left:auto;background:var(--c);color:#fff;border-radius:99px;padding:1px 9px;font-size:13px}
+.md-grpline{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.md-grptext{flex:1 1 220px;font-weight:600}
+.md-grp .dots{margin-top:0}
+.md-grp .gbtn{margin:0}
+.md-grp.alldone .md-grptext{color:var(--ok);font-weight:800}
+.grp input:disabled + i{cursor:default}
