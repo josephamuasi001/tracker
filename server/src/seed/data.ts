@@ -27,7 +27,32 @@ export const V: Record<string, StudyItem> = {
   figma:{t:"Introduction to Figma – Free Course",m:"Envato Tuts+ · 1 h 50 min",u:"https://www.youtube.com/watch?v=g6rQFP9zCAM"},
   whatfigma:{t:"What is Figma? (short intro)",m:"Quick overview",u:"https://www.youtube.com/watch?v=_d8GG2QZYAM"}
 };
-const s = (t: string, q: string, why: string): StudyItem => ({t,m:why,u:S(q),search:true});
+/**
+ * Fixed videos for each study topic, picked from YouTube's results for the topic and checked on
+ * 2026-12-02: each video exists, may be embedded, and has this length (used to verify watch time).
+ */
+const FIXED: Record<string, Omit<StudyItem, "why">> = {
+  "React Context and useReducer for a shopping cart": {t:"React Shopping Cart Tutorial | Context API with useReducer Hook in React JS",m:"RoadsideCoder · 1 h 18 min",u:"https://www.youtube.com/watch?v=HptuMAUaNGk"},
+  "Mongoose embedded documents vs references": {t:"Data Modeling for Beginners in MongoDB | Core Principles, Relationships, Referencing vs. Embedding",m:"MongoDB for Developers · 5 min",u:"https://www.youtube.com/watch?v=TmI8LVWIB9I"},
+  "Order API with Express: totals on the server": {t:"Node.js E-Commerce App REST API with MongoDB | Shopping API with Stripe & JWT",m:"Lama Dev · 2 h 7 min",u:"https://www.youtube.com/watch?v=rMiRZ1iRC0A"},
+  "Reviewing and merging a pull request on GitHub": {t:"How to Review a Pull Request in GitHub the RIGHT Way",m:"CoderDave · 4 min",u:"https://www.youtube.com/watch?v=lSnbOtw4izI"},
+  "Search and filter API with Express and MongoDB": {t:"Implement Search, Sort, Filter and Pagination Rest API With Node JS | Express | MongoDB",m:"CyberWolves · 13 min",u:"https://www.youtube.com/watch?v=0T4GsMYnVN4"},
+  "React Router for beginners": {t:"Learn React Router v6 In 45 Minutes",m:"Web Dev Simplified · 46 min",u:"https://www.youtube.com/watch?v=Ul3y1LXxzdU"},
+  "Tailwind CSS for beginners": {t:"Tailwind CSS v4 Full Course 2026 | Master Tailwind in One Hour",m:"JavaScript Mastery · 54 min",u:"https://www.youtube.com/watch?v=6biMWgD6_JY"},
+  "JWT authentication with Express": {t:"Learn The MERN Stack - JWT Authentication",m:"Traversy Media · 52 min",u:"https://www.youtube.com/watch?v=enopDSs3DRw"},
+  "Hashing passwords with bcrypt": {t:"Hashing Passwords in Node and Express using bcrypt",m:"Sam Meech-Ward · 18 min",u:"https://www.youtube.com/watch?v=AzA_LTDoFqY"},
+  "Protected routes and auth context in React": {t:"React Protected Routes | Role-Based Authorization | React Router v6",m:"Dave Gray · 31 min",u:"https://www.youtube.com/watch?v=oUZjO00NkhY"},
+  "Deploy an Express API to Render": {t:"Deploy MERN Stack app using Render, Vercel and mongoDB Atlas",m:"Code With Arjun · 18 min",u:"https://www.youtube.com/watch?v=uGH7M2NEu3Q"},
+  "Role-based authorization in Express": {t:"How to Authorize User Roles and Permissions | Node.js & Express Authorization Tutorial",m:"Dave Gray · 29 min",u:"https://www.youtube.com/watch?v=fUWkVxCv4IQ"},
+  "Order status tracking with MERN": {t:"Delivery Tracking MERN Project",m:"Geeky Shows · 19 min",u:"https://www.youtube.com/watch?v=KCQCcReXgwU"},
+  "Star rating component in React": {t:"How to Make a Star Rating Component in React",m:"Eric Murphy · 16 min",u:"https://www.youtube.com/watch?v=eDw46GYAIDQ"},
+  "Writing REST API documentation": {t:"How to Create API Documentation in Postman (Step-by-Step Guide)",m:"Postman · 9 min",u:"https://www.youtube.com/watch?v=XNVo9WkCoak"},
+  "Mongoose references and populate": {t:"Populating Queries with Mongoose | Creating a REST API with Node.js",m:"Academind · 3 min",u:"https://www.youtube.com/watch?v=3p0wmR973Fw"},
+  "Filtering with query params in Express": {t:"#74 Filtering | Using MongoDB with Express| A Complete NODE JS Course",m:"procademy · 14 min",u:"https://www.youtube.com/watch?v=CLUd0ptHYTU"},
+  "Tailwind CSS cards and badges": {t:"Tailwind CSS v4 Full Course 2026 | Master Tailwind in One Hour",m:"JavaScript Mastery · 54 min",u:"https://www.youtube.com/watch?v=6biMWgD6_JY"},
+};
+/** A study topic plays its fixed video; it falls back to a YouTube search only if none is set. */
+const s = (t: string, q: string, why: string): StudyItem => FIXED[t] ? { ...FIXED[t], why } : ({t,m:why,u:S(q),search:true});
 const v = (k: string, why: string): StudyItem => Object.assign({},V[k],{why});
 const GITLINK = "Link your Git email to your GitHub account";
 const REVIEWVID = s("Reviewing and merging a pull request on GitHub","how to review and merge a pull request on github","You must review and merge 2 teammates' PRs");
