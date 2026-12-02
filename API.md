@@ -43,11 +43,17 @@ Base path: `/api`. Every request and response body is JSON.
 | GET | `/api/settings` | none | `200 { currentWeek, phases, milestones, modelsTable, gitTargets }` | No |
 | GET | `/api/settings/currentWeek` | none | `200 { key: "currentWeek", value }` | No |
 | PUT | `/api/settings/currentWeek` | `{ value: 0–12 }` (0 = not set) | `200 { key: "currentWeek", value }` | Yes |
+| GET | `/api/events` (optional `?upcoming=true`) | none | `200 TeamEvent[]`, soonest first; `upcoming` leaves out events that have finished | No |
+| POST | `/api/events` | `{ title, startsAt, details?, durationMinutes?, kind?, online?, room? }` | `201 TeamEvent` | Yes |
+| PATCH | `/api/events/:id` | any of the POST fields | `200 TeamEvent` | Yes, **creator or group leader** |
+| DELETE | `/api/events/:id` | none | `204` | Yes, **creator or group leader** |
+| GET | `/api/meet/rooms` | none | `200 [{ room, people: [{ name, member }], recording }]`: who is in a meeting right now | No |
 
 ### Validation rules
 
 - **register:** `name` 2–80 characters; `email` must be a valid address and not already registered; `password` at least 8 characters; `member` must be a member slug (`wendy`, `joseph`, `roland`, `gladys`, `marcia`) that doesn't already have an account.
-- **PATCH and PUT bodies** reject unknown fields.
+- **events:** `title` 2–120 characters; `startsAt` an ISO date-time with a time zone, e.g. `2026-12-02T20:00:00Z` (Ghana time is GMT, so 8:00 pm in Accra is `20:00Z`); `durationMinutes` 0–1440 (default 60); `kind` is `meeting`, `deadline` or `other`; `room` uses lower-case letters, numbers and dashes (default `team`).
+- **POST, PATCH and PUT bodies** reject unknown fields.
 
 ## Shapes
 
@@ -58,6 +64,7 @@ Task        { key: "joseph-p3", member, order, week: 1–6, text, done, updatedB
 Video       { key: "joseph-w0", member, order, title, meta, url, why, search, status: 0|1|2, updatedBy?, updatedAt }
 GitRecord   { member, fe, be, pro, prr, updatedAt }   // fe/be = frontend/backend commits, pro = PRs opened, prr = PRs reviewed & merged
 Requirement { key: "req-crud", order, text, done, updatedBy?, updatedAt }
+TeamEvent   { id, title, details, startsAt, durationMinutes, kind, online, room, createdBy, createdAt, updatedAt }
 ```
 
 `updatedBy` is the member slug of whoever last changed the item.
@@ -81,3 +88,25 @@ curl -X PATCH https://<host>/api/git/joseph -H "Authorization: Bearer $TOKEN" \
 curl -X PUT https://<host>/api/settings/currentWeek -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"value":7}'
 ```
+
+## Meeting room (WebSocket)
+
+Video meetings use Socket.IO at `/socket.io` on the same server. Audio and video travel directly between browsers (WebRTC); the server only introduces people and relays messages. Connect with `io({ path: "/socket.io", auth: { token } })` using the same JWT as the API. Without a valid token the connection is refused (`connect_error: "unauthorized"`).
+
+| Direction | Event | Payload | What it does |
+|---|---|---|---|
+| client → server | `join` | `{ room, state: { mic, cam } }`, with an ack callback | Joins a room (max 12 people). The ack returns `{ self, peers, chat, recorders, iceServers }` or `{ error }` |
+| client → server | `signal` | `{ to, data: { sdp } or { candidate } }` | Relays a WebRTC offer, answer or ICE candidate to one person |
+| client → server | `state` | `{ mic, cam, hand, sharing }` | Updates your mic, camera, hand and screen-share state |
+| client → server | `lower-hand` | `{ id }` | Lowers someone's raised hand |
+| client → server | `chat` | `{ text }` (up to 1000 characters) | Sends a chat message to the room (the last 200 are kept while the room is open) |
+| client → server | `reaction` | `{ emoji }`, one of 👍 👏 😂 ❤️ 🎉 😮 | Shows a reaction on your tile |
+| client → server | `recording` | `{ on }` | Tells everyone you started or stopped recording |
+| client → server | `leave` | none | Leaves the room (closing the tab also leaves it) |
+| server → client | `peer-joined` / `peer-left` | participant / `{ id }` | Someone joined or left |
+| server → client | `peer-state` | `{ id, state, loweredBy? }` | Someone's mic, camera, hand or sharing state changed |
+| server → client | `signal`, `chat`, `reaction`, `recording` | as above, with `from` | Relayed to the room |
+
+Recording happens in the recorder's own browser (canvas + `MediaRecorder`) and downloads as a `.webm` video. Nothing is uploaded.
+
+**Connection help (TURN).** Browsers find each other with public STUN servers. On strict networks (some campus Wi-Fi or mobile data), add a TURN server in the Render environment: `TURN_URLS` (comma-separated, e.g. `turn:global.relay.metered.ca:80,turns:global.relay.metered.ca:443`), `TURN_USERNAME` and `TURN_CREDENTIAL`.
