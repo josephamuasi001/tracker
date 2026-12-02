@@ -97,6 +97,8 @@ export class MeetingClient {
     if (cam && !start.cam) { cam.stop(); this.cam = null; }
     this.updateCamView();
     this.socket = io({ path: "/socket.io", auth: { token }, transports: ["websocket", "polling"] });
+    // Add ?debug to a meeting link to inspect connections from the browser console (window.__meet).
+    if (new URLSearchParams(location.search).has("debug")) (window as unknown as { __meet?: MeetingClient }).__meet = this;
     this.wire();
   }
 
