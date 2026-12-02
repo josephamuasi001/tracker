@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router";
+import { GuideView, MilestoneGuideView } from "../components/Guide";
 import { Chk, LoginNote, Meter } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { first, groupWeek, pctOf, targets } from "../lib/logic";
 
 export default function Roadmap() {
-  const { members, items, phases, miles, done, cw, user, setWeek, setDone } = useHub();
+  const { members, items, phases, miles, done, cw, user, setWeek, setDone, milestoneGuides } = useHub();
+  const [openMile, setOpenMile] = useState<number | null>(null);
   const T = targets(cw);
 
   return (
@@ -22,7 +25,7 @@ export default function Roadmap() {
       <LoginNote style={{ marginTop: 8 }} />
 
       <h2 style={{ marginTop: 28 }}>Milestones</h2>
-      <p className="lede">A milestone is complete when every task in its phase is ticked.</p>
+      <p className="lede">A milestone is complete when every task in its phase is ticked. Tap <b>Steps</b> on a milestone for how the team gets there, and on any task for how to do it.</p>
       <div className="miles" id="miles">
         {miles.map((x, k) => {
           const l = items.filter(i => i.w === k + 1), p = pctOf(l, done);
@@ -30,11 +33,18 @@ export default function Roadmap() {
             <div className={"mile" + (p === 100 ? " done" : "")} key={k}>
               <span className="n">M{k + 1} · by {T[k]}</span><b>{x[0]}</b><small>{x[1]}</small><Meter pct={p} />
               {p === 100 ? <span className="st d">Complete</span> : p > 0 ? <span className="st p">In progress</span> : <span className="st">Not started</span>}
+              {milestoneGuides[k] ? <button type="button" className="gbtn" aria-expanded={openMile === k} aria-controls="mile-guide" onClick={() => setOpenMile(o => (o === k ? null : k))}>{openMile === k ? "Hide steps ▴" : "Steps ▾"}</button> : null}
             </div>
           );
         })}
         {miles.length ? <div className="mile future"><span className="n">After the course</span><b>Payments</b><small>Real online payment (e.g. Mobile Money) instead of the simulated checkout</small><span className="st">Later version</span></div> : null}
       </div>
+      {openMile !== null && milestoneGuides[openMile] ? (
+        <div className="box mileguide">
+          <h3>M{openMile + 1} · {miles[openMile]?.[0]} · by {T[openMile]}</h3>
+          <MilestoneGuideView guide={milestoneGuides[openMile]} label="Goal" id="mile-guide" />
+        </div>
+      ) : null}
 
       <h2 style={{ marginTop: 40 }}>Tasks by phase</h2>
       <div className="legend" id="legend">
@@ -58,12 +68,27 @@ export default function Roadmap() {
                       </label>
                     ))}
                   </span>
+                  <GroupGuide id={u.items[0].id} />
                 </div>
-              ) : <Chk key={u.item.id} id={u.item.id} t={u.item.t} who={first(u.item.m)} />)}
+              ) : <Chk key={u.item.id} id={u.item.id} t={u.item.t} who={first(u.item.m)} withGuide />)}
             </div>
           );
         }) : null}
       </div>
     </div></section>
+  );
+}
+
+/** "Steps" for a grouped row (the same task for everyone). */
+function GroupGuide({ id }: { id: string }) {
+  const { guides } = useHub();
+  const [open, setOpen] = useState(false);
+  const g = guides[id];
+  if (!g) return null;
+  return (
+    <>
+      <button type="button" className="gbtn" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "Hide ▴" : "Steps ▾"}</button>
+      {open ? <GuideView guide={g} /> : null}
+    </>
   );
 }

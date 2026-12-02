@@ -8,6 +8,8 @@ export interface ITask {
   text: string;
   done: boolean;
   updatedBy?: string;
+  /** Step-by-step guide: { steps: string[], doneWhen: string, tip?: string } */
+  guide?: { steps: string[]; doneWhen: string; tip?: string };
 }
 
 const taskSchema = new Schema<ITask>(
@@ -19,6 +21,7 @@ const taskSchema = new Schema<ITask>(
     text: { type: String, required: true },
     done: { type: Boolean, default: false },
     updatedBy: String,
+    guide: { type: Schema.Types.Mixed },
   },
   { timestamps: true }
 );

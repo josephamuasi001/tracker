@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { MilestoneGuideView } from "../components/Guide";
 import { Chk, LoginNote, Meter } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, first, gitOk, gitPct, pctOf, targets, VLAB } from "../lib/logic";
@@ -73,12 +75,33 @@ export default function MemberPage() {
           </div>
         </div>
         <div className="box"><h3>Your checklist</h3>
+          <p className="note" style={{ margin: "0 0 6px" }}>Tap <b>Steps</b> on any task for exactly how to do it, and when it counts as done.</p>
           <LoginNote style={{ margin: "0 0 6px" }} />
           {byW.map(([w, list]) => (
-            <div className="week" key={w}><h4>M{w} · {phases[w - 1]} · by {T[w - 1]}</h4>{list.map(i => <Chk key={i.id} id={i.id} t={i.t} />)}</div>
+            <div className="week" key={w}>
+              <h4>M{w} · {phases[w - 1]} · by {T[w - 1]}</h4>
+              <MilestoneToggle w={w} />
+              {list.map(i => <Chk key={i.id} id={i.id} t={i.t} withGuide />)}
+            </div>
           ))}
         </div>
       </div>
     </div></section>
+  );
+}
+
+/** Opens the milestone's guide (how the whole team reaches it) under the phase heading. */
+function MilestoneToggle({ w }: { w: number }) {
+  const { milestoneGuides, miles } = useHub();
+  const [open, setOpen] = useState(false);
+  const g = milestoneGuides[w - 1];
+  if (!g) return null;
+  return (
+    <>
+      <button type="button" className="gbtn mtoggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        {open ? "Hide" : "How the team reaches"} M{w}{miles[w - 1] ? `: ${miles[w - 1][0]}` : ""} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open ? <MilestoneGuideView guide={g} label={`M${w} goal`} /> : null}
+    </>
   );
 }
