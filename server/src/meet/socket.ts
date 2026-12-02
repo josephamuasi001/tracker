@@ -14,6 +14,7 @@ import jwt from "jsonwebtoken";
 import { Server, type Socket } from "socket.io";
 import { config } from "../config";
 import { Member, User } from "../models";
+import { getIceServers } from "./ice";
 
 export const MAX_PEOPLE = 12;
 const ROOM_ID = /^[a-z0-9-]{1,40}$/;
@@ -35,14 +36,6 @@ export function roomsSummary() {
   }));
 }
 
-export function iceServers() {
-  const list: { urls: string | string[]; username?: string; credential?: string }[] = [
-    { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
-  ];
-  const turn = (process.env.TURN_URLS || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (turn.length) list.push({ urls: turn, username: process.env.TURN_USERNAME, credential: process.env.TURN_CREDENTIAL });
-  return list;
-}
 
 const bool = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
 const media = (x: unknown, prev?: MediaState): MediaState => {
@@ -92,7 +85,7 @@ export function attachMeetings(server: HttpServer) {
       roomId = null;
     }
 
-    socket.on("join", (payload: unknown, ack: unknown) => {
+    socket.on("join", async (payload: unknown, ack: unknown) => {
       const done = ackFn(ack);
       const p = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
       const id = String(p.room || "");
@@ -108,7 +101,7 @@ export function attachMeetings(server: HttpServer) {
       r.people.set(socket.id, person);
       socket.join(id);
       socket.to(id).emit("peer-joined", person);
-      done({ self: person, peers: others, chat: r.chat, recorders: recordersPayload(r), iceServers: iceServers() });
+      done({ self: person, peers: others, chat: r.chat, recorders: recordersPayload(r), iceServers: await getIceServers() });
     });
 
     // Relay WebRTC offers, answers and ICE candidates to one person in the same room.

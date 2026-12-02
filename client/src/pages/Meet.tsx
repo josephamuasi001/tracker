@@ -104,7 +104,7 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
 interface TileProps {
   id: string; stream: MediaStream | null; self?: boolean; showVideo: boolean; mirror?: boolean;
   name: string; initials: string; mic: boolean; hand: boolean; sharing: boolean; conn?: string;
-  big?: boolean; reaction?: { emoji: string; key: number }; onVideo: (id: string, v: HTMLVideoElement | null) => void;
+  big?: boolean; reaction?: { emoji: string; key: number }; onVideo: (id: string, v: HTMLVideoElement | null) => void; blocked?: boolean;
 }
 
 function Tile(p: TileProps) {
@@ -126,7 +126,7 @@ function Tile(p: TileProps) {
       <div className="mname">{p.mic ? null : <span aria-label="Muted" title="Muted">🔇 </span>}{p.name}{p.self && !p.big ? " (you)" : ""}</div>
       {p.hand ? <div className="mhand" title="Hand raised" aria-label="Hand raised">✋</div> : null}
       {p.sharing && !p.big ? <div className="mshare">Sharing screen</div> : null}
-      {connecting ? <div className="mconn">{p.conn === "failed" ? "Connection failed, retrying…" : "Connecting…"}</div> : null}
+      {connecting ? <div className={"mconn" + (p.blocked ? " bad" : "")}>{p.blocked ? "Can't connect: a network is blocking the call" : p.conn === "failed" || p.conn === "disconnected" ? "Reconnecting…" : "Connecting…"}</div> : null}
       {p.reaction ? <div className="mreact" key={p.reaction.key}>{p.reaction.emoji}</div> : null}
     </div>
   );
@@ -260,11 +260,14 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
         </span>
       </div>
 
+      {!client.hasRelay && client.status === "joined" ? (
+        <div className="relaywarn" role="status">No relay server is set up yet, so people on mobile data or strict Wi-Fi may not be able to see or hear each other.</div>
+      ) : null}
       <div className="meet-main">
         <div className={"stage" + (sharer || s.sharing ? " spot" : "")}>
           {sharer ? (
             <div className="spotlight">
-              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} big reaction={reactions[sharer.id]} onVideo={onVideo} />
+              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} blocked={sharer.blocked} big reaction={reactions[sharer.id]} onVideo={onVideo} />
             </div>
           ) : s.sharing ? (
             <div className="spotlight selfspot">
@@ -278,7 +281,7 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
           <div className={"gallery n" + Math.min(count, 9)}>
             <Tile {...self} reaction={reactions.self} onVideo={onVideo} />
             {galleryPeers.map(p => (
-              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} reaction={reactions[p.id]} onVideo={onVideo} />
+              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} />
             ))}
           </div>
         </div>
@@ -290,7 +293,7 @@ function Room({ client, room }: { client: MeetingClient; room: string }) {
               <ul className="plist">
                 <li><span className="pav">{self.initials}</span><span>You</span><span className="picons">{s.hand ? "✋ " : ""}{s.mic ? "🎙" : "🔇"} {s.cam ? "📷" : ""}{s.sharing ? " 🖥" : ""}</span></li>
                 {peers.map(p => (
-                  <li key={p.id}><span className="pav">{p.initials}</span><span>{p.name}</span>
+                  <li key={p.id}><span className="pav">{p.initials}</span><span>{p.name}<small className="pvia">{p.conn === "connected" ? (p.via === "relay" ? "connected via relay" : p.via === "direct" ? "connected directly" : "connected") : p.blocked ? "can't connect" : "connecting…"}</small></span>
                     <span className="picons">{p.hand ? <button type="button" className="linkbtn" onClick={() => client.lowerHand(p.id)}>Lower ✋</button> : null} {p.mic ? "🎙" : "🔇"} {p.cam ? "📷" : ""}{p.sharing ? " 🖥" : ""}</span></li>
                 ))}
               </ul>

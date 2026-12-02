@@ -10,15 +10,27 @@ import { io, type Socket } from "socket.io-client";
 
 export interface MediaState { mic: boolean; cam: boolean; hand: boolean; sharing: boolean }
 export interface PeerInfo extends MediaState { id: string; name: string; member: string; initials: string; joinedAt: number }
-export interface Peer extends PeerInfo { stream: MediaStream; conn: RTCPeerConnectionState | "new" }
+export interface Peer extends PeerInfo {
+  stream: MediaStream;
+  conn: RTCPeerConnectionState | "new";
+  /** How the call reached this person: straight between browsers, or through the TURN relay. */
+  via?: "direct" | "relay";
+  /** Gave up after retrying: their network (or ours) blocks the call. */
+  blocked?: boolean;
+}
 export interface ChatMessage { id: string; from: string; name: string; member: string; text: string; at: number }
 export type MeetEvent =
   | { type: "toast"; text: string }
   | { type: "reaction"; from: string; name: string; emoji: string };
 
 type Status = "connecting" | "joined" | "reconnecting" | "error" | "left";
-interface Conn { pc: RTCPeerConnection; initiator: boolean; pending: RTCIceCandidateInit[]; chain: Promise<void> }
-type Signal = { sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
+interface Conn { pc: RTCPeerConnection; initiator: boolean; pending: RTCIceCandidateInit[]; chain: Promise<void>; restarts: number; dropTimer?: ReturnType<typeof setTimeout>; attemptAt: number }
+type Signal = { sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit; restart?: boolean };
+
+/** Bitrate caps so calls stay smooth on slower connections (a mesh sends your video to everyone). */
+const CAM_BPS = 450_000, SCREEN_BPS = 1_200_000;
+/** Add ?relay=1 to a meeting link to force every connection through the TURN relay (for testing). */
+const forceRelay = () => typeof location !== "undefined" && new URLSearchParams(location.search).get("relay") === "1";
 
 export const REACTIONS = ["👍", "👏", "😂", "❤️", "🎉", "😮"];
 export const canShareScreen = () => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
@@ -27,7 +39,8 @@ export const canShareScreen = () => typeof navigator !== "undefined" && !!naviga
 export async function getLocalMedia(wantMic: boolean, wantCam: boolean) {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia) return { mic: null, cam: null, error: "This browser can't use a camera or microphone here (it needs https)." };
-  const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  // 640×360 is plenty for meeting tiles and much lighter on mobile data.
+  const video = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } };
   let mic: MediaStreamTrack | null = null, cam: MediaStreamTrack | null = null, error = "";
   if (wantMic || wantCam) {
     try {
@@ -64,9 +77,17 @@ export class MeetingClient {
   private socket: Socket;
   private conns = new Map<string, Conn>();
   private iceServers: RTCIceServer[] = [];
+  /** True when the server gave us a TURN relay; without one, people on strict networks can't connect. */
+  hasRelay = true;
   private listeners = new Set<() => void>();
   private joinedOnce = false;
   onEvent: (e: MeetEvent) => void = () => {};
+
+  private watchdog = setInterval(() => {
+    for (const [id, c] of this.conns) {
+      if (c.pc.connectionState !== "connected" && Date.now() - c.attemptAt > 20_000) this.restart(id);
+    }
+  }, 5000);
 
   constructor(private room: string, token: string, mic: MediaStreamTrack | null, cam: MediaStreamTrack | null, start: { mic: boolean; cam: boolean }) {
     this.mic = mic;
@@ -147,6 +168,7 @@ export class MeetingClient {
       if (res.error || !res.self) { this.status = "error"; this.error = res.error || "Couldn't join the meeting."; this.changed(); return; }
       this.selfId = res.self.id;
       this.iceServers = res.iceServers ?? [];
+      this.hasRelay = this.iceServers.some(s => !!s.username);
       this.chat = res.chat ?? [];
       this.recorders = res.recorders ?? [];
       this.peers.clear();
@@ -165,8 +187,8 @@ export class MeetingClient {
 
   private connect(id: string, initiator: boolean): Conn {
     this.closeConn(id);
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
-    const c: Conn = { pc, initiator, pending: [], chain: Promise.resolve() };
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: forceRelay() ? "relay" : "all" });
+    const c: Conn = { pc, initiator, pending: [], chain: Promise.resolve(), restarts: 0, attemptAt: Date.now() };
     this.conns.set(id, c);
     pc.ontrack = e => {
       const p = this.peers.get(id);
@@ -178,8 +200,13 @@ export class MeetingClient {
     pc.onicecandidate = e => { if (e.candidate) this.socket.emit("signal", { to: id, data: { candidate: e.candidate.toJSON() } }); };
     pc.onconnectionstatechange = () => {
       const p = this.peers.get(id);
-      if (p) { p.conn = pc.connectionState; this.changed(); }
-      if (pc.connectionState === "failed" && c.initiator) void this.offer(id, true);
+      const st = pc.connectionState;
+      if (p) { p.conn = st; if (st === "connected") p.blocked = false; this.changed(); }
+      clearTimeout(c.dropTimer);
+      if (st === "connected") { c.restarts = 0; void this.tune(pc); void this.detectRoute(id, pc); }
+      // A dropped connection often comes back by itself; if not within 5 s, restart it.
+      if (st === "disconnected") c.dropTimer = setTimeout(() => { if (pc.connectionState === "disconnected") this.restart(id); }, 5000);
+      if (st === "failed") this.restart(id);
     };
     if (initiator) {
       pc.addTransceiver(this.mic ?? "audio", { direction: "sendrecv" });
@@ -187,6 +214,44 @@ export class MeetingClient {
       void this.offer(id);
     }
     return c;
+  }
+
+  /** Try the connection again with fresh network paths (only the person who called sends offers). */
+  private restart(id: string) {
+    const c = this.conns.get(id);
+    const p = this.peers.get(id);
+    if (!c) return;
+    if (c.restarts >= 3) { if (p && !p.blocked) { p.blocked = true; this.changed(); } return; }
+    c.restarts++;
+    c.attemptAt = Date.now();
+    if (c.initiator) void this.offer(id, true);
+    else this.socket.emit("signal", { to: id, data: { restart: true } });
+  }
+
+  /** Cap video bitrate: low for cameras, higher for a shared screen so text stays readable. */
+  private async tune(pc: RTCPeerConnection) {
+    for (const t of pc.getTransceivers()) {
+      if (t.receiver.track.kind !== "video" || t.currentDirection === "stopped") continue;
+      try {
+        const params = t.sender.getParameters();
+        if (!params.encodings?.length) continue;
+        params.encodings[0].maxBitrate = this.screen ? SCREEN_BPS : CAM_BPS;
+        await t.sender.setParameters(params);
+      } catch { /* not ready yet; tried again on the next change */ }
+    }
+  }
+
+  /** Work out whether this person is reached directly or through the relay (shown in People). */
+  private async detectRoute(id: string, pc: RTCPeerConnection) {
+    try {
+      const stats = await pc.getStats();
+      let pair: { localCandidateId?: string } | undefined;
+      stats.forEach(r => { if (r.type === "transport" && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId); });
+      if (!pair) stats.forEach(r => { if (r.type === "candidate-pair" && r.state === "succeeded" && (r.nominated || r.selected)) pair = r; });
+      const local = pair?.localCandidateId ? stats.get(pair.localCandidateId) : undefined;
+      const p = this.peers.get(id);
+      if (p && local) { p.via = local.candidateType === "relay" ? "relay" : "direct"; this.changed(); }
+    } catch { /* stats are optional */ }
   }
 
   private async offer(id: string, iceRestart = false) {
@@ -206,6 +271,7 @@ export class MeetingClient {
     c.chain = c.chain.then(async () => {
       const pc = c.pc;
       try {
+        if (data.restart) { if (c.initiator) { c.restarts++; await this.offer(from, true); } return; }
         if (data.sdp) {
           await pc.setRemoteDescription(data.sdp);
           if (data.sdp.type === "offer") {
@@ -232,6 +298,7 @@ export class MeetingClient {
       for (const t of pc.getTransceivers()) {
         if (t.receiver.track.kind === kind && t.currentDirection !== "stopped") t.sender.replaceTrack(track).catch(() => {});
       }
+      if (kind === "video") void this.tune(pc);
     }
   }
 
@@ -320,6 +387,7 @@ export class MeetingClient {
   leave() {
     if (this.status === "left") return;
     this.status = "left";
+    clearInterval(this.watchdog);
     this.socket.emit("leave");
     this.socket.disconnect();
     this.resetConnections();

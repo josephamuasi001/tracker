@@ -13,6 +13,7 @@ import events from "./routes/events";
 import messages from "./routes/messages";
 import guides from "./routes/guides";
 import { roomsSummary } from "./meet/socket";
+import { relayStatus } from "./meet/ice";
 import { errorHandler, notFound } from "./middleware/error";
 
 export function createApp() {
@@ -40,6 +41,7 @@ export function createApp() {
   api.use("/messages", messages);
   api.use("/guides", guides);
   api.get("/meet/rooms", (_req, res) => { res.json(roomsSummary()); });
+  api.get("/meet/ice-status", async (_req, res) => { res.json(await relayStatus()); });
   api.use(notFound);
   app.use("/api", api);
 

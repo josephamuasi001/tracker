@@ -424,3 +424,9 @@ nav.views a.chatlink{position:relative}
 .vlive{margin:6px 0 0;font-size:13px;font-weight:800;color:var(--ok)}
 .vnote{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--pepper)}
 @media(max-width:760px){.shead{grid-template-columns:auto minmax(0,1fr)}.sstat{grid-column:2;justify-self:start}}
+
+/* ---- Meeting connection details ---- */
+.mconn.bad{background:#b23a2a}
+.pvia{display:block;font-size:12px;color:#7a6d64}
+.relaywarn{margin:0 12px 8px;background:#3a2f12;color:#f5c23a;border-radius:10px;padding:6px 12px;font:700 13px "Nunito Sans"}
+.meet{display:flex;flex-direction:column}.meet-main{flex:1 1 auto}

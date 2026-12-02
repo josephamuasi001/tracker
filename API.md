@@ -48,6 +48,7 @@ Base path: `/api`. Every request and response body is JSON.
 | POST | `/api/events` | `{ title, startsAt, details?, durationMinutes?, kind?, online?, room? }` | `201 TeamEvent` | Yes |
 | PATCH | `/api/events/:id` | any of the POST fields | `200 TeamEvent` | Yes, **creator or group leader** |
 | DELETE | `/api/events/:id` | none | `204` | Yes, **creator or group leader** |
+| GET | `/api/meet/ice-status` | none | `200 { relay, provider }`: whether a TURN relay is working (no secrets) | No |
 | GET | `/api/meet/rooms` | none | `200 [{ room, people: [{ name, member }], recording }]`: who is in a meeting right now | No |
 | GET | `/api/messages?kind=announcement` (optional `limit` 1–200, `after=<ISO date>`) | none | `200 Message[]`, oldest first (the newest `limit`, default 50) | No |
 | GET | `/api/messages?kind=chat` (same options) | none | `200 Message[]` | Yes (team chat is members only) |
@@ -126,4 +127,4 @@ Video meetings use Socket.IO at `/socket.io` on the same server. Audio and video
 
 Recording happens in the recorder's own browser (canvas + `MediaRecorder`) and downloads as a `.webm` video. Nothing is uploaded.
 
-**Connection help (TURN).** Browsers find each other with public STUN servers. On strict networks (some campus Wi-Fi or mobile data), add a TURN server in the Render environment: `TURN_URLS` (comma-separated, e.g. `turn:global.relay.metered.ca:80,turns:global.relay.metered.ca:443`), `TURN_USERNAME` and `TURN_CREDENTIAL`.
+**Relay (TURN) for remote members.** Browsers find each other with STUN, but on mobile data and strict Wi-Fi a direct connection is blocked and calls need a TURN relay. Set **one** of these in the Render environment: `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` (recommended: 1,000 GB a month free), or `METERED_TURN_APP` + `METERED_TURN_API_KEY`, or `TURN_URLS` + `TURN_USERNAME` + `TURN_CREDENTIAL`. The server turns provider keys into short-lived credentials (keys never reach the browser). `GET /api/meet/ice-status` returns `{ relay: true|false, provider }`. Add `?relay=1` to a meeting link to force the relay when testing.

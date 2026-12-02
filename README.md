@@ -59,7 +59,7 @@ npm run dev                          # API on :4000, React on http://localhost:5
 | `MONGODB_URI` | Atlas connection string, including the database name (`/choply-hub`) |
 | `JWT_SECRET` | A long random string used to sign login tokens |
 | `PORT` | Port for Express (defaults to 4000; Render sets it) |
-| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Optional. A TURN server for meetings on strict networks (see API.md) |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | Meeting relay (TURN) so members on mobile data or strict Wi-Fi can connect. Alternatives: `METERED_TURN_APP` + `METERED_TURN_API_KEY`, or `TURN_URLS` + `TURN_USERNAME` + `TURN_CREDENTIAL` (see API.md) |
 
 ## API
 
