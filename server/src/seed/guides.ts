@@ -12,13 +12,17 @@ const g = (doneWhen: string, steps: string[], tip?: string): Guide => ({ steps, 
 
 /* ---------------------------------------------------------------- shared tasks */
 
+/** Team rule: commits must be your own. Shown in every guide about committing, pushing and PRs. */
+const NO_AI_COMMITS = "**Make every commit yourself.** Type and run `git commit` and `git push` yourself, from your own GitHub account. Never let Claude, Copilot or any other AI tool make commits, push, open or merge pull requests for you: those commits can be credited to the AI (a bot author or a `Co-authored-by` line), not to you, and they don't count as your work.";
+
 const PR = (repo: "backend" | "frontend"): Guide => g(
   `Your ${repo} PR is open with a clear description and a teammate has been asked to review it.`,
   [
-    `In the ${repo} repo, update main and switch to your branch: \`git checkout main\`, \`git pull\`, then \`git checkout feature/<your-module>\` (add \`-b\` the first time to create it).`,
+    `In the ${repo} repo, update main and switch to your branch: \`git checkout main\`, \`git pull\`, then \`git checkout feat/<your-module>-<your-name>\` (add \`-b\` the first time to create it), e.g. \`feat/cart-orders-wendy\`.`,
+    NO_AI_COMMITS,
     `Commit in small, real steps with clear messages, e.g. \`git commit -m "Add MenuItem model"\`. Aim for at least 3 real ${repo} commits; empty or README-only commits don't count.`,
     "Before pushing, run the project and make sure it builds: `npm run build`.",
-    "Push your branch: `git push -u origin feature/<your-module>`.",
+    "Push your branch: `git push -u origin feat/<your-module>-<your-name>`.",
     "On GitHub click **Compare & pull request**. Base branch: `main`. Give it a clear title and, in the description, list what it adds, how to test it" + (repo === "backend" ? " (example requests and responses)" : " (which pages to open, with screenshots)") + ", and anything the reviewer should look at closely.",
     "Ask a teammate to review it (assign them on GitHub and tell them in the group chat). **Do not merge it yourself, or you get a zero.**",
     "If they ask for changes, fix them with new commits on the same branch. The PR updates by itself.",
@@ -30,11 +34,12 @@ const REVIEW = g(
   "You reviewed, approved and merged a teammate's PR, and main still runs. Add +1 to “PRs reviewed & merged” on your Git record.",
   [
     "Pick an open PR from a teammate that nobody else is reviewing, and say in the group chat that you're taking it. It must not be your own PR.",
+    "Open the **Commits** tab: every commit must be by your teammate's own account. If you see a bot author or a `Co-authored-by` line from Claude, Copilot or another AI, ask them to redo those commits themselves before you merge.",
     "Open the **Files changed** tab and read every change. Check: does it match what we agreed (field names, routes, styling)? No `.env` files or passwords, no leftover `console.log`, clear names.",
     "Test it on your computer: `git fetch`, `git checkout <their-branch>`, `npm install`, `npm run dev`. Try the feature, including wrong inputs.",
     "Leave comments on specific lines for anything that needs fixing. When it's good, click **Review changes → Approve**.",
     "If GitHub shows conflicts, ask the author to update their branch from main, or fix them together. Never force-push over someone's work.",
-    "Click **Merge pull request** and confirm.",
+    "Click **Merge pull request** and confirm, yourself. Don't ask an AI tool to merge it.",
     "Update your own copy: `git checkout main`, `git pull`, and run the app to check main still works.",
   ],
   "You need to merge 2 different teammates' PRs in total. Never merge your own.",
@@ -48,7 +53,7 @@ const GITLINK = g(
     "Or make Git use your GitHub email: `git config --global user.email \"you@example.com\"` and `git config --global user.name \"Your Name\"`.",
     "Make a small real commit on your branch, push it, and open it on GitHub. Your photo and username should appear next to it.",
   ],
-  "Commits made before the email is linked aren't credited, so do this before your first real commit.",
+  "Commits made before the email is linked aren't credited, so do this before your first real commit. And make every commit yourself: never let Claude, Copilot or another AI tool commit for you.",
 );
 
 const REFLECTION = g(
@@ -156,8 +161,8 @@ const README = (side: "frontend" | "backend"): Guide => g(
     `List the tech stack (${side === "frontend" ? "React, Vite, TypeScript, Tailwind" : "Node, Express, TypeScript, Mongoose, MongoDB Atlas"}).`,
     "Setup steps: clone, `npm install`, copy `.env.example` to `.env`, fill it in, `npm run dev`.",
     `Explain **every** environment variable and what it's for (${side === "frontend" ? "e.g. `VITE_API_URL`" : "e.g. `MONGODB_URI`, `JWT_SECRET`, `PORT`"}). Never put real values in the README.`,
-    side === "frontend" ? "Add screenshots of the main pages and the folder structure." : "Link to `API.md` and describe the folder structure and the seed command.",
-  ],
+    side === "frontend" ? "Add screenshots of the main pages and the folder structure." : "Link to `API.md` and describe the folder structure and the seeds (`npm run seed`, the menu seed and the admin account).",
+  ], "README-only commits don't count toward your 8 commits, so make sure your real code commits get you there.",
 );
 
 /* ---------------------------------------------------------------- per-task guides */
@@ -211,7 +216,7 @@ const GUIDES: Record<string, Guide> = {
     "`POST /api/orders` with `{ deliveryAddress, phone }` (logged in).",
     "Load the user's cart. Return 400 if it's empty.",
     "Load every menu item again from the database. If any is unavailable, return 400 naming it. Use the **database** price, never a price sent by the browser.",
-    "Work out the subtotal, delivery fee and total on the server.",
+    "Work out the subtotal on the server, take the delivery fee from the restaurant's `deliveryFee` (Joseph's model), and total = subtotal + delivery fee.",
     "Create the order with snapshots of each item's name and price and status `Pending`, then clear the cart.",
     "Return 201 with the new order.",
   ]),
@@ -224,6 +229,7 @@ const GUIDES: Record<string, Guide> = {
     "Clicking **+ Add** calls `POST /api/cart/items`. If the user is logged out, send them to log in and bring them back.",
     "Show quick feedback (“Added”) and update the cart count in the navbar, using a small cart context.",
     "Disable the button for unavailable items.",
+    "A cart holds one restaurant's food. If the user adds from a different restaurant, ask “Start a new cart?” before replacing it.",
   ]),
   "Cart page: quantities, unit prices, subtotal, remove": g("Users can change quantities, remove items and see the correct totals.", [
     "Make `/cart` a protected page that loads `GET /api/cart`.",
@@ -241,6 +247,12 @@ const GUIDES: Record<string, Guide> = {
     "Show the order reference, items, totals, address and current status.",
     "Add a **Track order** button that goes to Anobea's tracking page, and **Back to restaurants**.",
   ]),
+  "My orders page (order history)": g("Customers can see all their past orders and open any of them.", [
+    "A protected `/orders` page that loads `GET /api/orders/my-orders`.",
+    "Show each order newest first: reference, restaurant, date, total and its status as a coloured badge.",
+    "Each order links to its details (`/orders/:id`) and to **Track** (Anobea's `/orders/:id/track`). Delivered orders also show **Rate this order**.",
+    "Empty state: “No orders yet” with a link to restaurants. Add **My orders** to the navbar for logged-in users.",
+  ]),
   "Test cart and checkout with valid and invalid inputs": testing("the cart, checkout and orders"),
   "Loading, empty and error states for cart and checkout": states("the cart, checkout and orders"),
   "Document the cart and order endpoints": documentEndpoints("cart and order"),
@@ -255,7 +267,7 @@ const GUIDES: Record<string, Guide> = {
     "Commit, push and tell the team so they can start their pages.",
   ]),
   "Routing, navbar and footer": g("Every route loads its page inside the shared navbar and footer.", [
-    "Wrap the app in `<BrowserRouter>` and add `<Routes>` for `/`, `/restaurants`, `/restaurants/:id`, `/cart`, `/checkout`, `/orders/:id`, `/login`, `/register` and `/profile`.",
+    "Wrap the app in `<BrowserRouter>` and add `<Routes>` for `/`, `/restaurants`, `/restaurants/:id`, `/cart`, `/checkout`, `/orders` (Wendy's order history), `/orders/:id` (confirmation), `/orders/:id/track` (Anobea's tracking), `/admin/orders` (Anobea's admin page), `/login`, `/register` and `/profile`.",
     "Create a simple placeholder page for each route so teammates can fill in their own.",
     "Build `Navbar` (logo, links, cart count, login or profile) and `Footer`, and a `Layout` that uses `<Outlet />`.",
     "Make the navbar collapse into a menu on phones.",
@@ -263,7 +275,7 @@ const GUIDES: Record<string, Guide> = {
   "Agree restaurant IDs and the restaurant–menu link with Marcia": agree("how menu items point to restaurants (`restaurantId`), the restaurant fields her pages need, and the URL for a restaurant's menu"),
   "Restaurant model (name, description, address, area, cuisine, image, opening hours, active)": g("Restaurants save in Atlas with all the agreed fields.", [
     "Create `src/models/Restaurant.ts`.",
-    "Fields: `name` (required), `description`, `address`, `area` (e.g. Legon campus, East Legon, Okponglo, Madina), `cuisine` (the agreed list), `imageUrl`, `openingHours` (e.g. `{ open: \"07:00\", close: \"21:00\" }`), `isActive` (default true), and optionally `deliveryFee`, `estimatedDeliveryMinutes` and `phone`. Add `{ timestamps: true }`.",
+    "Fields: `name` (required), `description`, `address`, `area` (e.g. Legon campus, East Legon, Okponglo, Madina), `cuisine` (the agreed list), `imageUrl`, `openingHours` (e.g. `{ open: \"07:00\", close: \"21:00\" }`), `isActive` (default true), `deliveryFee` (GH₵, e.g. 10: Wendy's order totals use it), `estimatedDeliveryMinutes` (shown on the cards) and optionally `phone`. Add `{ timestamps: true }`.",
     "Add an index for search on `name`.",
     "Add a TypeScript interface `IRestaurant`.",
   ]),
@@ -277,7 +289,7 @@ const GUIDES: Record<string, Guide> = {
   "Seed sample restaurants around Legon": g("`npm run seed` loads real restaurants into Atlas, and it's safe to run again.", [
     "Collect 15–30 real places around Legon with Marcia: name, area, cuisine, hours and a photo.",
     "Write `src/seed.ts` that clears the restaurants collection and inserts them. Add `\"seed\": \"tsx src/seed.ts\"` to `package.json`.",
-    "Share the restaurant ids or names with Marcia so menu items link to the right restaurant.",
+    "Share the restaurant ids or names with Marcia so menu items link to the right restaurant. Her menu seed runs after yours and finds each restaurant by name.",
   ]),
   "Restaurant listing page with restaurant cards": g("All restaurants show as cards that open their details page.", [
     "`src/pages/Restaurants.tsx` loads `GET /api/restaurants`.",
@@ -359,6 +371,12 @@ const GUIDES: Record<string, Guide> = {
     "Add `requireRole(\"admin\")` for admin-only routes (403 for other roles).",
     "Protect a test route and try it with and without a token.",
   ]),
+  "Seed an admin account for order status and menu availability": g("An admin can log in, and admin-only routes accept them and refuse customers.", [
+    "Write `src/seedAdmin.ts`: if no user has `role: \"admin\"`, create one with the email and password from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (hashed with bcrypt, like any user). Add `\"seed:admin\": \"tsx src/seedAdmin.ts\"` to `package.json`.",
+    "Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to `.env.example` with fake values. Never commit the real password.",
+    "Run it, log in as the admin, and check a `requireRole(\"admin\")` route works for the admin and returns 403 for a customer.",
+    "Share the admin login privately with Anobea (order status) and Marcia (menu availability), and run it again on the live database after deploying.",
+  ], "Without an admin, no order can reach Delivered, so nobody could leave a review. The whole journey depends on this."),
   "Profile endpoints: GET and PATCH /api/users/me": g("A logged-in user can read and change their own details, and nothing else.", [
     "`GET /api/users/me` (logged in): return `req.user` without the password hash.",
     "`PATCH /api/users/me`: allow only `name` and `phone` (and `email` if the team agrees). Validate them; return 409 if the new email or phone is taken.",
@@ -436,6 +454,7 @@ const GUIDES: Record<string, Guide> = {
   "Order-tracking page with the current status": g("Customers can follow their order's progress.", [
     "A protected `/orders/:id/track` page that loads the order status.",
     "Show a step timeline: finished steps in green with their times, the current step highlighted, later steps grey. Show `Cancelled` clearly.",
+    "Show the delivery details too: address, phone, the restaurant and its estimated delivery time.",
     "Refresh the status every 15–30 seconds, or add a **Refresh** button.",
   ]),
   "Rating and review form for completed orders": g("Customers can rate and review a delivered order.", [
@@ -445,6 +464,12 @@ const GUIDES: Record<string, Guide> = {
   "Reviews and rating summary on restaurant pages": g("Every restaurant page shows its rating and reviews.", [
     "Build a reviews component for Joseph's restaurant details page: average stars, number of reviews and the latest reviews.",
     "Show “No reviews yet” when there are none.",
+  ]),
+  "Admin page to move orders through the delivery stages": g("Logged in as admin, you can move an order from Pending to Delivered, and the customer's tracking page follows.", [
+    "A `/admin/orders` page that only admins can open: wrap it in Roland's `ProtectedRoute` and also check `user.role === \"admin\"` (the API checks again with `requireRole`).",
+    "List recent orders (add `GET /api/orders` for admins, newest first) with reference, customer, total and status.",
+    "Each order gets a button for its next allowed step (e.g. **Confirm**, **Start preparing**, **Out for delivery**, **Delivered**) and **Cancel** while allowed. Each calls `PATCH /api/orders/:orderId/status`.",
+    "Use it in the demo: place an order as a customer, move it to Delivered as admin, then leave a review as the customer.",
   ]),
   "Test reviews and status changes with valid and invalid inputs": testing("order status and reviews"),
   "Loading, empty and error states for tracking and reviews": states("order tracking and reviews"),
@@ -505,6 +530,12 @@ const GUIDES: Record<string, Guide> = {
     "Category chips (All, Rice meals, Sides, Drinks, Snacks) that filter the menu.",
     "Optionally an “Available only” toggle.",
   ]),
+  "Seed the menu items for every restaurant": g("`npm run seed:menu` loads the real menus, and every restaurant page shows food.", [
+    "Turn the shared menu sheet into `src/data/menus.ts` (or a JSON file): restaurant name, dish, description, category, price, image and availability.",
+    "Write `src/seedMenu.ts`: find each restaurant by name (Joseph's seed runs first), delete its old menu items, and insert the new ones with its `restaurantId`. Stop with a clear message if a restaurant isn't found.",
+    "Add `\"seed:menu\": \"tsx src/seedMenu.ts\"` to `package.json`, run it, and open a few restaurants to check their menus.",
+    "Run it on the live database too after the backend is deployed, so the live app has real menus.",
+  ]),
   "Test menus with valid and invalid inputs": testing("menus and availability"),
   "Check phone, tablet and desktop against the designs": g("Every page matches the agreed designs at every size.", [
     "Open the Figma designs next to the app.",
@@ -543,7 +574,8 @@ export const MILESTONE_GUIDES: MilestoneGuide[] = [
       "Each module owner writes their API contract (endpoints, fields, statuses) and agrees it with the teammates they depend on.",
       "Roland sets up the backend repo and Atlas; Joseph sets up the frontend repo with routing. Both push to main.",
       "Everyone clones both repos, runs them, and links their Git email to GitHub.",
-      "Everyone creates their branch `feature/<module>` in both repos.",
+      "Everyone creates their branch `feat/<module>-<your-name>` in both repos (e.g. `feat/cart-orders-wendy`).",
+      "Everyone agrees the team rule: make every commit yourself, from your own GitHub account. No Claude, Copilot or other AI tool commits, pushes, opens or merges PRs for anyone.",
     ],
     doneWhen: "Every M1 task is ticked on the roadmap.",
   },
@@ -552,7 +584,8 @@ export const MILESTONE_GUIDES: MilestoneGuide[] = [
     steps: [
       "Build your models and endpoints first, and test them with Thunder Client or Postman.",
       "Build your pages using sample data or your real endpoints.",
-      "Commit small and often in both repos (aim for 4+ real commits in this phase).",
+      "Commit small and often in both repos (aim for 4+ real commits in this phase). Make every commit yourself: no AI tool commits for you.",
+      "Load the data: Joseph seeds the restaurants, then Marcia seeds the menus, and Roland seeds the admin account.",
       "Open PR #1 (backend) and ask a teammate to review it.",
       "Use the hub's Chat or a meeting if you're blocked. Don't wait until the deadline.",
     ],
@@ -563,7 +596,7 @@ export const MILESTONE_GUIDES: MilestoneGuide[] = [
     steps: [
       "Review and merge open PRs into main (never your own), frontend and backend.",
       "Connect your pages to the real API and remove the sample data.",
-      "Hold a meeting and walk through the journey together: sign up → restaurants → menu → add to cart → checkout → track → review. Note what breaks and fix it.",
+      "Hold a meeting and walk through the journey together: sign up → restaurants → menu → add to cart → checkout → my orders → track. Then, as admin, move the order to Delivered, and as the customer leave a review. Note what breaks and fix it.",
       "Open PR #2 (frontend) and merge your first teammate PR.",
     ],
     doneWhen: "Every M3 task is ticked and the full journey works on main.",
@@ -582,7 +615,7 @@ export const MILESTONE_GUIDES: MilestoneGuide[] = [
     goal: "Both apps are online and fully documented.",
     steps: [
       "Roland deploys the backend to Render; Joseph deploys the frontend to Vercel or Netlify.",
-      "Test the whole journey on the live links.",
+      "Run the restaurant, menu and admin seeds on the live database, then test the whole journey on the live links.",
       "Everyone documents their endpoints; Anobea combines them into the API docs. Finish both READMEs with setup steps, environment variables and screenshots.",
       "Final checks: no `.env` committed, Atlas allows `0.0.0.0/0`, every item on the Requirements page ticked.",
     ],

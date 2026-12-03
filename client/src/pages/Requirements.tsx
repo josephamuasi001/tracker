@@ -26,7 +26,8 @@ export default function Requirements() {
         <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
           <div className="box"><h3>Git rules for every member</h3>
             <ul className="plain">
-              <li>Work on your feature branch, never on <code>main</code>: <code>feature/&lt;your module&gt;</code>, e.g. <code>feature/restaurant-discovery</code>. Pull the latest changes before you start.</li>
+              <li>Work on your feature branch, never on <code>main</code>: <code>feat/&lt;feature&gt;-&lt;your-name&gt;</code>, e.g. <code>feat/restaurant-discovery-joseph</code>. Pull the latest changes before you start.</li>
+              <li><b>Make every commit yourself, from your own GitHub account.</b> Never let Claude, Copilot or any other AI tool commit, push, open or merge pull requests for you. Those commits can be credited to the AI, not to you.</li>
               <li>Merge every branch through a pull request that a teammate reviews and merges. <b>Never merge your own PR: that's a zero.</b></li>
               <li>Open at least <b>{GT.pro}</b> pull requests, and review and merge at least <b>{GT.prr}</b> of your teammates' PRs.</li>
               <li>Make at least <b>{GT.total}</b> real commits on your feature, frontend and backend, with at least <b>{GT.fe}</b> in each repository.</li>
