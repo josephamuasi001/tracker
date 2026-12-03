@@ -47,25 +47,39 @@ const media = (x: unknown, prev?: MediaState): MediaState => {
     sharing: bool(o.sharing, prev?.sharing ?? false),
   };
 };
+/** A guest's display name: printable characters only, spaces tidied, 2–40 characters; otherwise null. */
+export function guestName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
+  return name.length >= 2 ? name : null;
+}
+const initialsOf = (name: string) => name.split(" ").filter(Boolean).map(w => [...w][0]).join("").slice(0, 2).toUpperCase() || "?";
+
 type Ack = (res: unknown) => void;
 const ackFn = (a: unknown): Ack => (typeof a === "function" ? (a as Ack) : () => {});
 
 export function attachMeetings(server: HttpServer) {
   const io = new Server(server, { path: "/socket.io", maxHttpBufferSize: 256 * 1024, cors: { origin: false } });
 
-  // Same login as the API: the client sends its JWT in the handshake.
+  // Team members send their JWT in the handshake. Anyone else can join as a guest with just a name;
+  // guests are labelled "(guest)" so nobody can pass themselves off as a teammate.
   io.use(async (socket, next) => {
-    try {
-      const token = String(socket.handshake.auth?.token || "");
-      const { sub } = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
-      const user = typeof sub === "string" && /^[a-f0-9]{24}$/.test(sub) ? await User.findById(sub).lean() : null;
-      if (!user) return next(new Error("unauthorized"));
-      const m = await Member.findOne({ slug: user.member }).lean();
-      socket.data.user = { name: user.name, member: user.member, initials: m?.initials ?? user.name.slice(0, 2).toUpperCase() };
-      next();
-    } catch {
-      next(new Error("unauthorized"));
+    const token = String(socket.handshake.auth?.token || "");
+    if (token) {
+      try {
+        const { sub } = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
+        const user = typeof sub === "string" && /^[a-f0-9]{24}$/.test(sub) ? await User.findById(sub).lean() : null;
+        if (user) {
+          const m = await Member.findOne({ slug: user.member }).lean();
+          socket.data.user = { name: user.name, member: user.member, initials: m?.initials ?? user.name.slice(0, 2).toUpperCase() };
+          return next();
+        }
+      } catch { /* expired or invalid login: fall through to guest */ }
     }
+    const guest = guestName(socket.handshake.auth?.guestName);
+    if (!guest) return next(new Error("unauthorized"));
+    socket.data.user = { name: `${guest} (guest)`, member: "", initials: initialsOf(guest), guest: true };
+    next();
   });
 
   io.on("connection", (socket: Socket) => {

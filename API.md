@@ -112,7 +112,7 @@ Videos play inside the hub (YouTube's embedded player), and watch time is record
 
 ## Meeting room (WebSocket)
 
-Video meetings use Socket.IO at `/socket.io` on the same server. Audio and video travel directly between browsers (WebRTC); the server only introduces people and relays messages. Connect with `io({ path: "/socket.io", auth: { token } })` using the same JWT as the API. Without a valid token the connection is refused (`connect_error: "unauthorized"`).
+Video meetings use Socket.IO at `/socket.io` on the same server. Audio and video travel directly between browsers (WebRTC); the server only introduces people and relays messages. Team members connect with `io({ path: "/socket.io", auth: { token } })` using the same JWT as the API. People without an account connect as guests with `auth: { guestName }`: 2–40 printable characters. They appear as "Name (guest)" with no member slug. If there's no valid token and no valid guest name, the connection is refused (`connect_error: "unauthorized"`).
 
 | Direction | Event | Payload | What it does |
 |---|---|---|---|

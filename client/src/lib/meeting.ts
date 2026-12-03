@@ -103,14 +103,18 @@ export class MeetingClient {
     }
   }, 5000);
 
-  constructor(private room: string, token: string, mic: MediaStreamTrack | null, cam: MediaStreamTrack | null, start: { mic: boolean; cam: boolean }) {
+  /** True when joining with a typed name instead of an account. */
+  private guest = false;
+  /** `token` for team members; `guestName` for people joining without an account. */
+  constructor(private room: string, token: string, mic: MediaStreamTrack | null, cam: MediaStreamTrack | null, start: { mic: boolean; cam: boolean }, guestName = "") {
     this.mic = mic;
+    this.guest = !token;
     this.cam = cam;
     if (mic) mic.enabled = start.mic;
     this.state = { mic: !!mic && start.mic, cam: !!cam && start.cam, hand: false, sharing: false };
     if (cam && !start.cam) { cam.stop(); this.cam = null; }
     this.updateCamView();
-    this.socket = io({ path: "/socket.io", auth: { token }, transports: ["websocket", "polling"] });
+    this.socket = io({ path: "/socket.io", auth: token ? { token } : { guestName }, transports: ["websocket", "polling"] });
     // Add ?debug to a meeting link to inspect connections from the browser console (window.__meet).
     if (new URLSearchParams(location.search).has("debug")) (window as unknown as { __meet?: MeetingClient }).__meet = this;
     this.wire();
@@ -127,7 +131,7 @@ export class MeetingClient {
     const s = this.socket;
     s.on("connect", () => this.join());
     s.on("connect_error", err => {
-      if (err.message === "unauthorized") { this.status = "error"; this.error = "Your login has expired. Log in again to join."; s.disconnect(); }
+      if (err.message === "unauthorized") { this.status = "error"; this.error = !this.guest ? "Your login has expired. Log in again to join." : "Please enter your name (at least 2 letters) to join."; s.disconnect(); }
       else if (this.status !== "left") { this.status = this.joinedOnce ? "reconnecting" : "connecting"; }
       this.changed();
     });

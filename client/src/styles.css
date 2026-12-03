@@ -686,3 +686,9 @@ nav.views a.chatlink{position:relative}
 .mictest-bar span{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .12s}
 .mictest-bar.l1 span{width:35%}.mictest-bar.l2 span{width:68%}.mictest-bar.l3 span{width:100%}
 @media (prefers-reduced-motion: no-preference){ .askprompt{animation:unfold .25s cubic-bezier(.2,.7,.2,1)} }
+
+/* ---- Join a meeting as a guest ---- */
+.guestform{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:22px;max-width:560px}
+.guestform label{flex:1 0 100%;font-weight:700}
+.guestform input{flex:1 1 260px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit}
+.guestform input:focus{outline:2px solid var(--ok);outline-offset:1px}

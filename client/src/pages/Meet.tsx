@@ -13,21 +13,41 @@ export default function Meet() {
   const { room = "team" } = useParams();
   const { user, authChecked } = useHub();
   const [client, setClient] = useState<MeetingClient | null>(null);
+  const [guest, setGuest] = useState("");
   const valid = /^[a-z0-9-]{1,40}$/.test(room);
 
   if (!valid) return <Shell><h1>That meeting link isn't valid</h1><p className="lede"><Link to="/meetings">Back to meetings</Link></p></Shell>;
   if (!authChecked) return <Shell><p className="lede">Loading…</p></Shell>;
-  if (!user) {
-    return (
-      <Shell>
-        <h1>{roomTitle(room)}</h1>
-        <p className="lede">Meetings are for team members only. Log in (or register) and you'll come straight back here.</p>
-        <p style={{ marginTop: 20 }}><Link className="btn" to={`/login?next=/meet/${room}`}>Log in to join</Link></p>
-      </Shell>
-    );
-  }
-  if (!client) return <Lobby room={room} onJoin={setClient} />;
-  return <Room client={client} room={room} />;
+  if (!user && !guest) return <GuestName room={room} onDone={setGuest} />;
+  const me = user ? { name: user.name, member: user.member as string | undefined } : { name: guest + " (guest)", member: undefined };
+  if (!client) return <Lobby room={room} me={me} guest={user ? "" : guest} onJoin={setClient} />;
+  return <Room client={client} room={room} me={me} />;
+}
+
+const GUEST_KEY = "choply-guest-name";
+
+/** People without an account join by typing the name everyone will see. */
+function GuestName({ room, onDone }: { room: string; onDone: (name: string) => void }) {
+  const [name, setName] = useState(() => localStorage.getItem(GUEST_KEY) ?? "");
+  const clean = name.replace(/\s+/g, " ").trim();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (clean.length < 2) return;
+    localStorage.setItem(GUEST_KEY, clean);
+    onDone(clean);
+  };
+  return (
+    <Shell>
+      <h1>{roomTitle(room)}</h1>
+      <p className="lede">Type your name to join. It's what everyone in the meeting will see.</p>
+      <form className="guestform" onSubmit={submit}>
+        <label htmlFor="guestname">Your name</label>
+        <input id="guestname" value={name} onChange={e => setName(e.target.value)} maxLength={40} autoComplete="name" autoFocus placeholder="e.g. Ama Mensah" />
+        <button type="submit" className="btn" disabled={clean.length < 2}>Continue</button>
+      </form>
+      <p className="note" style={{ marginTop: 14 }}>You'll show as “{clean || "your name"} (guest)”. Team member? <Link to={`/login?next=/meet/${room}`}>Log in</Link> instead.</p>
+    </Shell>
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -94,8 +114,7 @@ function Bars({ level }: { level: number }) {
 
 /* ------------------------------ lobby ------------------------------ */
 
-function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => void }) {
-  const { user } = useHub();
+function Lobby({ room, me, guest, onJoin }: { room: string; me: { name: string }; guest: string; onJoin: (c: MeetingClient) => void }) {
   const [mic, setMic] = useState(true);
   const [cam, setCam] = useState(true);
   const [media, setMedia] = useState<{ mic: MediaStreamTrack | null; cam: MediaStreamTrack | null; error: string } | null>(null);
@@ -132,7 +151,7 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
 
   const join = () => {
     joined.current = true;
-    onJoin(new MeetingClient(room, getToken() || "", media?.mic ?? null, media?.cam ?? null, { mic, cam }));
+    onJoin(new MeetingClient(room, guest ? "" : getToken() || "", media?.mic ?? null, media?.cam ?? null, { mic, cam }, guest));
   };
 
   return (
@@ -142,8 +161,8 @@ function Lobby({ room, onJoin }: { room: string; onJoin: (c: MeetingClient) => v
       <div className="lobby">
         <div className="mtile lobbyprev">
           <video ref={preview} autoPlay playsInline muted className={"mirror" + (cam && media?.cam ? "" : " off")} />
-          {!(cam && media?.cam) ? <div className="mav"><span>{user?.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()}</span></div> : null}
-          <div className="mname">{mic ? "" : "🔇 "}{user?.name} (you)</div>
+          {!(cam && media?.cam) ? <div className="mav"><span>{initialsOf(me.name)}</span></div> : null}
+          <div className="mname">{mic ? "" : "🔇 "}{me.name} (you)</div>
         </div>
         <div className="lobbyside">
           {media === null ? <p className="note">Asking for your camera and microphone… allow them in the browser prompt.</p> : null}
@@ -202,9 +221,9 @@ function Tile(p: TileProps) {
   );
 }
 
-function Room({ client, room }: { client: MeetingClient; room: string }) {
+function Room({ client, room, me }: { client: MeetingClient; room: string; me: { name: string; member?: string } }) {
   useSyncExternalStore(client.subscribe, client.getVersion);
-  const { user } = useHub();
+  const user = me;
   const navigate = useNavigate();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
