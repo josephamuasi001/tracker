@@ -692,3 +692,6 @@ nav.views a.chatlink{position:relative}
 .guestform label{flex:1 0 100%;font-weight:700}
 .guestform input{flex:1 1 260px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit}
 .guestform input:focus{outline:2px solid var(--ok);outline-offset:1px}
+
+/* Voices play through hidden audio players, separate from the video tiles */
+.peeraudio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}

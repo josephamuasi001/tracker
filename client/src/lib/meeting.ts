@@ -110,7 +110,7 @@ export class MeetingClient {
     this.mic = mic;
     this.guest = !token;
     this.cam = cam;
-    if (mic) mic.enabled = start.mic;
+    if (mic) { mic.enabled = start.mic; this.watchMic(mic); }
     this.state = { mic: !!mic && start.mic, cam: !!cam && start.cam, hand: false, sharing: false };
     if (cam && !start.cam) { cam.stop(); this.cam = null; }
     this.updateCamView();
@@ -335,12 +335,44 @@ export class MeetingClient {
   private sendState() { this.socket.emit("state", this.state); this.changed(); }
 
   /* ---------- controls ---------- */
+  /** Phones can take the microphone away (a call, another app, the browser going to the background). Notice it. */
+  private watchMic(t: MediaStreamTrack) {
+    t.addEventListener("ended", () => {
+      if (this.mic !== t || this.status === "left") return;
+      this.mic = null;
+      this.state.mic = false;
+      this.micError = "Your microphone stopped (a phone call or another app may have taken it). Tap “Turn on microphone” to get it back.";
+      this.replace("audio");
+      this.sendState();
+    });
+  }
+
+  /** How loud each person is (0–1), read from the call itself so nothing extra touches the audio. "self" is you. */
+  async audioLevels(): Promise<Record<string, number>> {
+    const out: Record<string, number> = {};
+    let self: number | undefined;
+    for (const [id, c] of this.conns) {
+      for (const t of c.pc.getTransceivers()) {
+        if (t.currentDirection === "stopped" || t.receiver.track.kind !== "audio") continue;
+        out[id] = t.receiver.getSynchronizationSources?.()[0]?.audioLevel ?? 0;
+        if (self === undefined && this.mic && this.state.mic && c.pc.connectionState === "connected") {
+          try {
+            (await t.sender.getStats()).forEach(r => { if (r.type === "media-source" && r.kind === "audio" && typeof r.audioLevel === "number") self = r.audioLevel; });
+          } catch { /* stats are optional */ }
+        }
+      }
+    }
+    out.self = self ?? 0;
+    return out;
+  }
+
   async toggleMic() {
-    if (!this.mic) {
+    if (!this.mic || this.mic.readyState === "ended") {
       const { mic, error } = await getLocalMedia(true, false);
       if (!mic) { this.micError = error || "Couldn't turn on your microphone."; this.changed(); return; }
       this.micError = "";
       this.mic = mic;
+      this.watchMic(mic);
       this.replace("audio");
     } else {
       this.mic.enabled = !this.mic.enabled;

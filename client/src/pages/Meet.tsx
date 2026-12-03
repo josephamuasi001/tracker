@@ -188,11 +188,47 @@ function Lobby({ room, me, guest, onJoin }: { room: string; me: { name: string }
 
 /* ------------------------------ room ------------------------------ */
 
+/** Plays one person's voice. Kept apart from the video tiles so their sound never stops when the layout changes. */
+function PeerAudio({ stream, onBlocked }: { stream: MediaStream; onBlocked: () => void }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const track = stream.getAudioTracks()[0];
+  useEffect(() => {
+    const a = ref.current;
+    if (!a || !track) return;
+    a.srcObject = new MediaStream([track]);
+    // Browsers (often iPhone Safari) may refuse to play sound until you tap: offer a button then.
+    a.play().catch(e => { if ((e as { name?: string })?.name === "NotAllowedError") onBlocked(); });
+  }, [track, onBlocked]);
+  return <audio ref={ref} autoPlay playsInline className="peeraudio" />;
+}
+
+/** Speaking levels for you and everyone, 0 silent to 3 loud, from the call's own measurements. */
+function useCallLevels(client: MeetingClient) {
+  const [levels, setLevels] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let busy = false;
+    const t = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      client.audioLevels().then(raw => {
+        const next: Record<string, number> = {};
+        for (const [id, v] of Object.entries(raw)) {
+          const on = id === "self" ? client.state.mic : client.peers.get(id)?.mic;
+          next[id] = on && v > 0.02 ? (v > 0.2 ? 3 : v > 0.07 ? 2 : 1) : 0;
+        }
+        setLevels(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      }).catch(() => {}).finally(() => { busy = false; });
+    }, 200);
+    return () => clearInterval(t);
+  }, [client]);
+  return levels;
+}
+
 interface TileProps {
   id: string; stream: MediaStream | null; self?: boolean; showVideo: boolean; mirror?: boolean;
   name: string; initials: string; mic: boolean; hand: boolean; sharing: boolean; conn?: string; member?: string;
   big?: boolean; reaction?: { emoji: string; key: number }; onVideo: (id: string, v: HTMLVideoElement | null) => void; blocked?: boolean;
-  level?: number; onSoundBlocked?: () => void;
+  level?: number;
 }
 
 function Tile(p: TileProps) {
@@ -200,11 +236,10 @@ function Tile(p: TileProps) {
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    v.muted = !!p.self;
+    v.muted = true; // sound plays through PeerAudio, so moving a tile never cuts a voice
     if (v.srcObject !== p.stream) v.srcObject = p.stream;
-    // Browsers (often iPhone Safari) may refuse to play sound until you tap: offer a button then.
-    if (p.stream) v.play().catch(e => { if (!p.self && (e as { name?: string })?.name === "NotAllowedError") p.onSoundBlocked?.(); });
-  }, [p.stream, p.self]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (p.stream) v.play().catch(() => {});
+  }, [p.stream]);
   const { id, onVideo } = p;
   useEffect(() => { onVideo(id, ref.current); return () => onVideo(id, null); }, [id, onVideo]);
   const connecting = !p.self && p.conn !== "connected";
@@ -326,10 +361,7 @@ function Room({ client, room, me }: { client: MeetingClient; room: string; me: {
   const self = { id: "self", stream: client.camView, self: true, showVideo: !!client.camView, mirror: true, name: user?.name ?? "You", initials: initialsOf(user?.name), member: user?.member, mic: s.mic, hand: s.hand, sharing: s.sharing };
   const sharer = s.sharing ? null : peers.find(p => p.sharing) ?? null;
   const galleryPeers = peers.filter(p => p !== sharer);
-  const levels = useLevels([
-    { id: "self", track: client.mic, on: s.mic },
-    ...peers.map(p => ({ id: p.id, track: p.stream.getAudioTracks()[0], on: p.mic })),
-  ]);
+  const levels = useCallLevels(client);
   const mutedPeers = peers.filter(p => !p.mic);
 
   // What the recorder draws (kept fresh on every render).
@@ -374,7 +406,7 @@ function Room({ client, room, me }: { client: MeetingClient; room: string; me: {
         <div className="soundwarn" role="alert">
           <span>🔈 Your browser paused the sound from the others.</span>
           <button type="button" className="btn sm" onClick={() => {
-            document.querySelectorAll<HTMLVideoElement>(".meet video").forEach(v => { if (!v.muted) void v.play().catch(() => {}); });
+            document.querySelectorAll<HTMLAudioElement>("audio.peeraudio").forEach(a => void a.play().catch(() => {}));
             setSoundBlocked(false);
           }}>Turn on sound</button>
         </div>
@@ -383,7 +415,7 @@ function Room({ client, room, me }: { client: MeetingClient; room: string; me: {
         <div className={"stage" + (sharer || s.sharing ? " spot" : "")}>
           {sharer ? (
             <div className="spotlight">
-              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} blocked={sharer.blocked} big reaction={reactions[sharer.id]} onVideo={onVideo} level={levels[sharer.id]} onSoundBlocked={onSoundBlocked} />
+              <Tile id={sharer.id} stream={sharer.stream} showVideo name={`${sharer.name} (screen)`} initials={sharer.initials} mic={sharer.mic} hand={sharer.hand} sharing conn={sharer.conn} blocked={sharer.blocked} big reaction={reactions[sharer.id]} onVideo={onVideo} level={levels[sharer.id]} />
             </div>
           ) : s.sharing ? (
             <div className="spotlight selfspot">
@@ -397,7 +429,7 @@ function Room({ client, room, me }: { client: MeetingClient; room: string; me: {
           <div className={"gallery n" + Math.min(count, 9)}>
             <Tile {...self} reaction={reactions.self} onVideo={onVideo} level={levels.self} />
             {galleryPeers.map(p => (
-              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} member={p.member} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} level={levels[p.id]} onSoundBlocked={onSoundBlocked} />
+              <Tile key={p.id} id={p.id} stream={p.stream} showVideo={p.cam || p.sharing} name={p.name} initials={p.initials} member={p.member} mic={p.mic} hand={p.hand} sharing={p.sharing} conn={p.conn} blocked={p.blocked} reaction={reactions[p.id]} onVideo={onVideo} level={levels[p.id]} />
             ))}
           </div>
         </div>
@@ -443,6 +475,7 @@ function Room({ client, room, me }: { client: MeetingClient; room: string; me: {
           <button type="button" className="linkbtn" onClick={() => setAsk(null)}>Not now</button>
         </div>
       ) : null}
+      {peers.map(p => <PeerAudio key={p.id} stream={p.stream} onBlocked={onSoundBlocked} />)}
       <div className="toasts" aria-live="polite">{toasts.map(t => <div className="toast" key={t.id}>{t.text}</div>)}</div>
     </div>
   );
