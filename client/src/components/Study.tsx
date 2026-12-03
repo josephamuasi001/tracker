@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { ApiError } from "../lib/api";
 import { useHub } from "../lib/hub";
@@ -161,6 +162,37 @@ function Player({ v, track }: { v: VideoDoc; track: boolean }) {
   );
 }
 
+/* ---------------------------------------------------------------- TV mode */
+
+/**
+ * Shows the player as big as the browser window allows (16:9), over the page, so nobody needs to open YouTube.
+ * Esc or Close shuts it; the page behind doesn't scroll while it's open.
+ */
+function TvMode({ title, sub, onClose, children }: { title: string; sub: ReactNode; onClose: () => void; children: ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; before?.focus?.(); };
+  }, [onClose]);
+  return createPortal(
+    <div className="tv" role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="tv-box">
+        <div className="tv-head">
+          <span className="tv-title"><b>{title}</b><small>{sub}</small></span>
+          <button ref={close} type="button" className="btn sm tv-close" onClick={onClose}>✕ Close</button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /* ---------------------------------------------------------------- one study item */
 
 export function StudyItem({ v, ownerName, ownerSlug }: { v: VideoDoc; ownerName: string; ownerSlug: string }) {
@@ -178,6 +210,7 @@ export function StudyItem({ v, ownerName, ownerSlug }: { v: VideoDoc; ownerName:
   const pct = len ? Math.min(100, Math.round((100 * watched) / len)) : 0;
   const status = p?.status ?? 0;
   const title = v.search && p?.pickedTitle ? p.pickedTitle : v.title;
+  const closePlayer = useCallback(() => setOpen(false), []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -210,7 +243,7 @@ export function StudyItem({ v, ownerName, ownerSlug }: { v: VideoDoc; ownerName:
       ) : null}
 
       <div className="sacts">
-        {youtubeId ? <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "Close player" : status === 1 ? "▶ Resume here" : "▶ Watch here"}</button> : null}
+        {youtubeId ? <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>{status === 1 ? "▶ Resume here" : "▶ Watch here"}</button> : null}
         <a className="linkbtn" href={youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : v.url} target="_blank" rel="noopener">{youtubeId ? "Open on YouTube ↗" : "Open the YouTube search ↗"}</a>
         {mine && v.search && youtubeId && !changing ? <button type="button" className="linkbtn danger" onClick={() => setChanging(true)}>Change video</button> : null}
       </div>
@@ -231,14 +264,18 @@ export function StudyItem({ v, ownerName, ownerSlug }: { v: VideoDoc; ownerName:
       {!mine && v.search && !youtubeId ? <p className="note" style={{ margin: "6px 0 0" }}>{ownerName} hasn't picked a video for this topic yet.</p> : null}
 
       {open && youtubeId ? (
-        <>
+        <TvMode
+          title={title}
+          onClose={closePlayer}
+          sub={len ? <>{fmtDur(watched)} watched · {fmtDur(Math.max(0, len - watched))} left of {fmtDur(len)}</> : v.search ? `Topic: ${v.title}` : v.meta}
+        >
           <Player v={{ ...v, youtubeId }} track={mine} />
           {!mine ? (
-            <p className="note" style={{ margin: "6px 0 0" }}>
-              You're watching {ownerName}'s video as a guest, so your time isn't counted. {user ? null : <><Link to="/login">Log in</Link> to track your own study plan.</>}
+            <p className="note tv-note">
+              You're watching {ownerName}'s video as a guest, so your time isn't counted. {user ? null : <><Link to="/login" onClick={closePlayer}>Log in</Link> to track your own study plan.</>}
             </p>
           ) : null}
-        </>
+        </TvMode>
       ) : null}
     </li>
   );

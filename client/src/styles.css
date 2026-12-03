@@ -695,3 +695,19 @@ nav.views a.chatlink{position:relative}
 
 /* Voices play through hidden audio players, separate from the video tiles */
 .peeraudio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---- Study videos: TV mode (big player over the page) ---- */
+.tv{position:fixed;inset:0;z-index:1000;background:rgba(14,10,8,.985);display:flex;align-items:center;justify-content:center;padding:12px}
+.tv-box{width:min(96vw,calc((100vh - 130px) * 16 / 9));width:min(96vw,calc((100dvh - 130px) * 16 / 9));min-width:min(96vw,280px)}
+.tv-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;color:#fff}
+.tv-title{flex:1;min-width:0;display:grid;gap:2px}
+.tv-title b{font:800 clamp(16px,1.6vw,22px)/1.25 "Nunito Sans";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-title small{font-size:14px;color:#d9cdc3}
+.tv-close{flex:none;background:#fff;color:#1c1714}
+.tv .vplayer{margin:0}
+.tv .vframe{border-radius:10px;box-shadow:0 30px 80px -20px #000}
+.tv .vlive{color:#7fe0ad}
+.tv .vnote,.tv .tv-note{color:#f3d9b5;margin:8px 0 0}
+.tv .tv-note a{color:#fff}
+@media (prefers-reduced-motion: no-preference){ .tv{animation:tvIn .2s ease-out} .tv-box{animation:unfold .25s cubic-bezier(.2,.7,.2,1)} }
+@keyframes tvIn{from{opacity:0}to{opacity:1}}
