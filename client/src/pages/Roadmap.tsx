@@ -1,3 +1,4 @@
+import BuildMap from "../components/BuildMap";
 import MilestoneBoard from "../components/MilestoneBoard";
 import { LoginNote } from "../components/bits";
 import { useHub } from "../lib/hub";
@@ -20,8 +21,12 @@ export default function Roadmap() {
       <LoginNote style={{ marginTop: 8 }} />
       {user ? <p className="note" style={{ marginTop: 8 }}>You can tick only your own tasks. Everyone else's are view-only.</p> : null}
 
-      <h2 style={{ marginTop: 28 }}>Milestones</h2>
-      <p className="lede">Follow the road from Start to M6. The coloured part of the road shows how far the team has got, and it grows as tasks are ticked. Click a milestone to see what's done and what's still to do, for you or the whole team.</p>
+      <h2 style={{ marginTop: 28 }}>How everyone's parts build Choply</h2>
+      <p className="lede">A student's journey through the app, stop by stop. Each stop shows who builds it and how many of its parts are done. Click a stop to see the parts. Below, every member has a pickup truck that drives to the level they've reached. Everyone sees the same trucks, and they move as soon as tasks are ticked.</p>
+      <BuildMap />
+
+      <h2 style={{ marginTop: 36 }}>Milestones</h2>
+      <p className="lede">Follow the road from Start to M6. The pickup truck and the coloured part of the road show how far the team has got, and it grows as tasks are ticked. Click a milestone to see what's done and what's still to do, for you or the whole team.</p>
       <MilestoneBoard />
 
     </div></section>

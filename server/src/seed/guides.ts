@@ -325,6 +325,94 @@ const GUIDES: Record<string, Guide> = {
   "Frontend README: setup steps and env variables": README("frontend"),
   "Document the restaurant endpoints": documentEndpoints("restaurant"),
 
+  /* ---- Gaps closed on 2026-12-04: Home page, shared setup, delivery fee, one-restaurant cart, availability switch, review edits, end-to-end test ---- */
+  "Shared API helper for everyone: base URL from VITE_API_URL, sends the login token": g("Every teammate calls the backend through one helper, and it works locally and on the live site.", [
+    "Create `src/lib/api.ts` with `const BASE = import.meta.env.VITE_API_URL ?? \"http://localhost:4000\"`.",
+    "Export `api<T>(path, options)` that calls `fetch(BASE + path)`, sends JSON, and adds `Authorization: Bearer <token>` when a token is saved (read it from `localStorage` under the key Roland agrees, e.g. `choply_token`).",
+    "If the response isn't OK, throw an `Error` with the API's `message`, so every page shows the same kind of error.",
+    "If the API answers 401, clear the saved token and send the user to `/login`.",
+    "Add `VITE_API_URL=http://localhost:4000` to `.env.example`, push it to main early, and post in the group chat: “Use `api()` from `src/lib/api.ts` for every request.”",
+  ], "Roland's AuthContext saves the token; your helper reads it. Agree the localStorage key together so nobody's pages break."),
+  "Delivery fee, delivery time and price level on each restaurant (fee agreed with Wendy)": g("Every restaurant has a delivery fee, a delivery time range and a price level, and Wendy's order totals use the same fee.", [
+    "Add to the Restaurant model: `deliveryFee` (GH₵, number, e.g. 8), `deliveryMinutes` (`{ min: 25, max: 35 }`, shown as “25–35 min”) and `priceLevel` (`budget`, `mid` or `premium`).",
+    "Validate them: fee 0 or more, min ≤ max, price level one of the three values.",
+    "Fill them in for every seeded restaurant.",
+    "Agree with Wendy in the group chat: the order's delivery fee is read from `restaurant.deliveryFee` on the server when the order is placed, never sent by the browser.",
+    "Accept `priceLevel` as a filter on `GET /api/restaurants`.",
+  ]),
+  "Home endpoint: open now in your area, and restaurants with dishes under GH₵30": g("`GET /api/restaurants/home?area=East%20Legon` returns the open-now list and the under-GH₵30 list.", [
+    "“Near you” means the same area, not GPS: the user picks their area (Legon campus, East Legon, Okponglo) and the app remembers it.",
+    "Open now near you: active restaurants in that area that are open now in Ghana time (reuse your `isOpen` check), up to 8.",
+    "Under GH₵30: restaurants that have at least one available menu item priced under 30. Use Marcia's MenuItem collection: `MenuItem.distinct(\"restaurant\", { price: { $lt: 30 }, isAvailable: true })`, then load those restaurants. Include the cheapest price so the card can say “from GH₵18”.",
+    "Return `{ openNow: [...], underThirty: [...] }` and test it with each area and with no area.",
+  ], "If you want real distance sorting later, add a `location` (GeoJSON point) and a `2dsphere` index. For a Legon-only app the area filter is enough."),
+  "Home page: search, cuisine buttons, Open now near you, Under GH₵30": g("The Home page matches the design and every part of it leads to the right restaurants.", [
+    "Build `src/pages/Home.tsx` at `/`.",
+    "Search box: pressing Enter goes to `/restaurants?search=<text>`.",
+    "Cuisine buttons (Local, Rice dishes, Fast food, Drinks, …): each goes to `/restaurants?cuisine=<name>`.",
+    "An area picker (Legon campus, East Legon, Okponglo) saved in `localStorage`, then the **Open now near you** row from the home endpoint, using your `RestaurantCard`.",
+    "The **Under GH₵30** row, with “from GH₵18” on each card.",
+    "Loading placeholders, an empty message for each row, and a phone layout where the rows scroll sideways.",
+  ]),
+  "Price filter and delivery fee and time on restaurant cards": g("Users can filter by price, and every card shows the delivery fee and time.", [
+    "Add price chips to the listing page (Budget, Mid, Premium) and send `priceLevel` to the API. Keep it in the URL with the other filters.",
+    "Show “GH₵8 delivery · 25–35 min” on every `RestaurantCard` and on the details page.",
+    "Check the numbers match the ones Wendy's checkout charges.",
+  ]),
+  "Agree with Joseph that the delivery fee comes from the restaurant": agree("the delivery fee: each restaurant stores `deliveryFee` (GH₵), the place-order endpoint reads it from the database, and the cart and checkout pages show it from the restaurant"),
+  "One restaurant per cart: adding food from a second restaurant asks to start a new cart": g("A cart only ever holds food from one restaurant, and the user is asked before it's emptied.", [
+    "Store `restaurant` on the Cart (set by the first item added).",
+    "In `POST /api/cart/items`, look up the menu item's restaurant. If the cart has items from a different restaurant, return **409** with `{ message: \"Your cart has food from <name>. Start a new cart?\", code: \"OTHER_RESTAURANT\" }`.",
+    "Accept `replace: true` in the body to empty the cart and add the new item.",
+    "On the frontend, when add-to-cart gets that 409, show a confirm box: **Start new cart** (send again with `replace: true`) or **Keep my cart**.",
+    "Show “From <restaurant name>” at the top of the Cart page, as in the design.",
+  ]),
+  "Run the full journey end to end with the team: sign up to review": g("A brand-new account can go from sign-up to a posted review on main, with nothing broken.", [
+    "Book a team meeting on the hub and share your screen.",
+    "With a new account: sign up → Home → pick a restaurant → menu → add 2 items → cart (try a second restaurant) → checkout → confirmation → My orders → tracking.",
+    "Log in as the admin: switch a menu item off and check it shows Unavailable; move the order to Delivered.",
+    "Back as the customer: the tracking page shows Delivered; write a review, edit it, delete it, write it again.",
+    "Log out and check protected pages send you to login.",
+    "Write each problem in the team chat with the owner's name, and check them off as they're fixed.",
+  ], "This is the test that proves M3 (Integrated). Every part works alone, but this is where gaps between people's parts show up."),
+  "Run the full journey again on the live links before the deadline": g("The whole journey works on the live frontend with the live backend.", [
+    "Open the live frontend in a private window on a phone and on a laptop.",
+    "Repeat the full journey from the end-to-end test, including the admin steps and the review edit and delete.",
+    "Check for CORS errors and wrong API addresses in the browser console (F12).",
+    "Tell the owner of anything that breaks and test again once it's fixed.",
+  ]),
+  "CORS: allow the local and live frontend addresses": g("The frontend can call the API from `localhost:5173` and from the live address, and other sites can't.", [
+    "`npm install cors` (and `@types/cors`).",
+    "Add `CLIENT_URLS` to `.env` and `.env.example`, e.g. `http://localhost:5173,https://choply.vercel.app`.",
+    "In `app.ts`: `app.use(cors({ origin: process.env.CLIENT_URLS!.split(\",\"), credentials: true }))` before the routes.",
+    "When Joseph's frontend is live, add its address to `CLIENT_URLS` on Render too.",
+    "Test from the frontend: no “blocked by CORS policy” errors in the console.",
+  ]),
+  "Keep the login token and share the user with every page (AuthContext)": g("Every teammate's page can read the logged-in user and the token, and staying logged in survives a refresh.", [
+    "In `AuthContext`, save the token in `localStorage` under the key agreed with Joseph (e.g. `choply_token`) on login and register, and remove it on log out.",
+    "On start-up, if a token is saved, call `GET /api/users/me` to load the user; if that returns 401, clear it.",
+    "Export `useAuth()` returning `{ user, token, isAdmin, login, logout }`.",
+    "Post a short example in the group chat: `const { user, isAdmin } = useAuth()`, and that Joseph's `api()` helper sends the token for them.",
+  ]),
+  "Edit and delete your own review (PATCH and DELETE /api/reviews/:id)": g("Users can change or remove only their own reviews, and the restaurant's average updates.", [
+    "`PATCH /api/reviews/:id` with `{ rating?, comment? }`: logged in, 404 if missing, 403 if it isn't yours, validate rating 1–5.",
+    "`DELETE /api/reviews/:id`: same checks; an admin may also delete.",
+    "Recalculate the restaurant's average rating and count after each change.",
+    "Test: edit your review, edit someone else's (403), delete twice (404 the second time).",
+  ]),
+  "Edit and delete buttons on your own reviews": g("Your own reviews show Edit and Delete, and the list updates straight away.", [
+    "Show **Edit** and **Delete** only on reviews where `review.user` is the logged-in user.",
+    "Edit opens the same star form filled in; saving calls PATCH.",
+    "Delete asks “Delete your review?” and calls DELETE.",
+    "Refresh the rating summary after either change.",
+  ]),
+  "Admin screen to switch menu items Available / Unavailable": g("Logged in as admin, you can switch any dish on or off, and the menu page follows.", [
+    "Add `/admin/menu` (admin only, using Roland's `isAdmin`), next to Anobea's `/admin/orders`, and a link between the two.",
+    "Pick a restaurant, then list its menu items with a switch for each.",
+    "Flipping a switch calls your availability endpoint (`PATCH /api/menu-items/:id/availability`) and shows a short “Saved” message; undo it if the call fails.",
+    "Check the customer menu page shows **Unavailable** and Wendy's add-to-cart refuses it.",
+  ], "This is the in-app CRUD for menu availability that the Requirements page asks for."),
+
   /* ---- Roland: authentication & user profiles ---- */
   "Scaffold the backend: Express + TypeScript": g("`npm run dev` starts the API and `/api/health` returns `{ status: \"ok\" }`.", [
     "In the backend repo: `npm init -y`, `npm install express mongoose cors dotenv`, then `npm install -D typescript tsx @types/express @types/node @types/cors`.",

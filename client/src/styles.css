@@ -655,7 +655,7 @@ nav.views a.chatlink{position:relative}
 .photoctl .linkbtn{min-height:32px;font-size:14px}
 .photoctl .okmsg,.photoctl .err{font-size:14px}
 
-/* The toy car that drives along the roadmap */
+/* The pickup truck that drives along the roadmap */
 .road-car{position:absolute;z-index:5;width:64px;height:32px;pointer-events:auto;cursor:default;filter:drop-shadow(0 3px 3px #0004)}
 .road-car svg{display:block;width:100%;height:100%}
 .road.narrow .road-car{width:46px;height:23px}
@@ -711,3 +711,112 @@ nav.views a.chatlink{position:relative}
 .tv .tv-note a{color:#fff}
 @media (prefers-reduced-motion: no-preference){ .tv{animation:tvIn .2s ease-out} .tv-box{animation:unfold .25s cubic-bezier(.2,.7,.2,1)} }
 @keyframes tvIn{from{opacity:0}to{opacity:1}}
+
+/* ===================================================================
+   Build map (Roadmap page): the customer journey, who builds each stop,
+   and a pickup truck per member at the level they've reached.
+   =================================================================== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.build{margin-top:18px;min-height:120px}
+.build-head{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.build-head b{font:800 20px "Baloo 2"}
+.build-bar{flex:0 1 280px;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.build-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f62d9,#b3261e,#0e9384,#d97a00,#c0267a);background-size:200% 100%;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.livepill{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--ok) 14%,var(--bg));color:var(--ok);font:800 12px "Nunito Sans";letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
+.livepill i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+.journey{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 26px}
+.journey .jstop:nth-child(5n) .js-link{display:none}
+:is(.journey,.jparts,.lane) .pav:not(.hasphoto){color:#1c1714}
+@media (max-width:1000px) and (min-width:641px){.journey{grid-template-columns:repeat(3,minmax(0,1fr))}.journey .jstop:nth-child(5n) .js-link{display:block}.journey .jstop:nth-child(3n) .js-link{display:none}}
+.jstop{position:relative;display:flex}
+.jstop>button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:grid;gap:4px;align-content:start;padding:12px;border-radius:16px;background:var(--card);
+  border:2px solid var(--line);position:relative;transition:transform .2s,border-color .2s,box-shadow .2s}
+.jstop>button:hover{transform:translateY(-3px);border-color:var(--c)}
+.jstop>button:focus-visible{outline:3px solid var(--palm);outline-offset:2px}
+.jstop.sel>button{border-color:var(--c);box-shadow:0 12px 26px -16px var(--c)}
+.jstop.done>button{border-color:color-mix(in srgb,var(--ok) 60%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+.js-n{position:absolute;top:-10px;left:-8px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:800 13px "Baloo 2"}
+.js-ic{font-size:28px;line-height:1}
+.js-name{font:800 17px/1.1 "Baloo 2"}
+.js-what{font-size:13px;color:var(--soft);line-height:1.35}
+.js-who{display:flex;gap:4px;margin-top:4px}
+.js-av .pav{width:26px;height:26px;font-size:11px;box-shadow:0 0 0 2px var(--c)}
+.js-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.js-bar span{display:block;height:100%;width:var(--p);background:var(--c);border-radius:99px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.jstop.done .js-bar span{background:var(--ok)}
+.js-pct{font-size:13px;font-weight:700}
+.js-plus{position:absolute;top:-12px;right:8px;background:var(--ok);color:#fff;font:800 13px "Baloo 2";padding:1px 8px;border-radius:99px}
+/* the conveyor between stops */
+.js-link{position:absolute;top:50%;right:-26px;width:26px;height:6px;margin-top:-3px;border-radius:3px;background:var(--line)}
+.js-link.on{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 12px)}
+.js-finish{flex:1;display:grid;place-items:center;align-content:center;gap:2px;padding:12px;border-radius:16px;border:2px dashed var(--palm);text-align:center;font-size:30px}
+.js-finish b{font:800 17px "Baloo 2"}
+.jstop.finish.done .js-finish{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+
+.jparts{margin-top:16px;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
+.jparts h3{margin-bottom:8px}
+.jp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.jp-col h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:800 15px "Nunito Sans"}
+.jp-col h4 .pav{box-shadow:0 0 0 2px var(--c)}
+.jp-col h4 em{margin-left:auto;font-style:normal;background:var(--c);color:#fff;border-radius:99px;padding:0 9px;font-size:13px}
+.jp-col ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.jp-col li span[aria-hidden]{display:inline-block;width:18px;color:var(--soft);font-weight:800}
+.jp-col li.ok{color:var(--soft)}.jp-col li.ok span[aria-hidden]{color:var(--ok)}
+
+.lanes-title{margin:26px 0 8px}
+.lanes{display:grid;gap:10px}
+.lane{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.lane.me{border:2px solid var(--c);box-shadow:0 10px 24px -18px var(--c)}
+.lane-who{display:flex;align-items:center;gap:10px;text-decoration:none}
+.lane-who .pav{width:38px;height:38px;box-shadow:0 0 0 3px var(--c)}
+.lane-who b{display:block;font:800 16px "Baloo 2"}
+.lane-who small{display:block;color:var(--soft);font-size:12.5px;line-height:1.25}
+.lane-track{position:relative;height:84px;border-radius:12px;overflow:hidden;
+  background:linear-gradient(transparent 62px,color-mix(in srgb,#8b7fd6 22%,var(--bg)) 62px 80px,transparent 80px),
+             repeating-linear-gradient(90deg,var(--bg) 0 14px,transparent 14px 28px) 0 70px/100% 2px no-repeat}
+.lane-fill{position:absolute;left:0;top:69px;height:4px;border-radius:2px;width:calc(var(--p) * 100%);background:var(--c);transition:width 1.8s cubic-bezier(.2,.7,.2,1)}
+.lane-cp{position:absolute;top:2px;font:800 11px "Baloo 2";color:var(--soft);transform:translateX(-100%);padding-right:3px;border-right:2px dashed var(--line);height:60px}
+.lane-cp.ok{color:var(--ok);border-right-color:var(--ok)}
+.lane-truck{position:absolute;bottom:4px;left:calc(var(--p) * (100% - 112px));width:112px;transition:left 1.8s cubic-bezier(.25,.7,.25,1);z-index:2}
+.lane-tag{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--c);color:#fff;font:800 12px "Nunito Sans";padding:1px 8px;border-radius:99px}
+.truck{position:relative;display:block;width:112px;height:52px;filter:drop-shadow(0 3px 2px #0003)}
+.truck svg{display:block;width:100%;height:100%;overflow:visible}
+.truck-puffs{position:absolute;left:-6px;bottom:8px;width:20px;height:20px;pointer-events:none}
+.truck-puffs i{position:absolute;left:0;bottom:0;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--soft) 45%,transparent);opacity:0}
+@media (max-width:640px){
+  .lane{grid-template-columns:minmax(0,1fr)}
+  .journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+  .js-link{right:-20px;width:20px}
+  .journey .jstop:nth-child(5n) .js-link{display:block}.journey .jstop:nth-child(2n) .js-link{display:none}
+}
+@media (prefers-reduced-motion: no-preference){
+  .livepill i{animation:livepulse 1.6s ease-out infinite}
+  .js-link.on{animation:conveyor .9s linear infinite}
+  @keyframes conveyor{to{background-position:12px 0}}
+  .jstop.flash>button{animation:stopflash 2.4s ease-out}
+  @keyframes stopflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 70%,transparent);transform:scale(1.04)}30%{transform:none}100%{box-shadow:0 0 0 18px transparent}}
+  .js-plus{animation:floatup2 .4s ease-out}
+  .jstop{animation:rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+  .jstop:nth-child(2){animation-delay:.06s}.jstop:nth-child(3){animation-delay:.12s}.jstop:nth-child(4){animation-delay:.18s}.jstop:nth-child(5){animation-delay:.24s}
+  .jstop:nth-child(6){animation-delay:.3s}.jstop:nth-child(7){animation-delay:.36s}.jstop:nth-child(8){animation-delay:.42s}.jstop:nth-child(9){animation-delay:.48s}
+  .js-finish span:first-child{display:inline-block;animation:flagwave 1.4s ease-in-out infinite;transform-origin:20% 90%}
+  @keyframes flagwave{50%{transform:rotate(-12deg)}}
+  /* the truck idles (gentle bob, slow puffs) and, while driving, spins its wheels and puffs harder */
+  .truck .truck-body{animation:truckidle 1.1s ease-in-out infinite}
+  @keyframes truckidle{50%{transform:translateY(.6px)}}
+  .truck-puffs i{animation:puff 2.4s ease-out infinite}
+  .truck-puffs i:nth-child(2){animation-delay:.8s}.truck-puffs i:nth-child(3){animation-delay:1.6s}
+  @keyframes puff{0%{opacity:.7;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-22px,-14px) scale(2.2)}}
+  .truck.moving .truck-wheel{animation:wheelspin .35s linear infinite}
+  @keyframes wheelspin{to{transform:rotate(360deg)}}
+  .truck.moving .truck-body{animation:truckbump .18s ease-in-out infinite alternate}
+  @keyframes truckbump{from{transform:translateY(-.8px)}to{transform:translateY(.8px)}}
+  .truck.moving .truck-puffs i{animation-duration:.8s}
+  .truck.moving .truck-puffs i:nth-child(2){animation-delay:.27s}.truck.moving .truck-puffs i:nth-child(3){animation-delay:.54s}
+  .truck-light{animation:lightglow 2s ease-in-out infinite}
+  @keyframes lightglow{50%{opacity:.55}}
+}
+/* The roadmap's top-down pickup is a bit longer than the old toy car */
+.road-car{width:72px;height:34px}
+.road.narrow .road-car{width:52px;height:25px}

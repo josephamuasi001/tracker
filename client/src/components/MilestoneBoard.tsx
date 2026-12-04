@@ -7,6 +7,7 @@ import { Chk } from "./bits";
 import { Avatar } from "./Avatar";
 import { GuideView, MilestoneGuideView } from "./Guide";
 import { reducedMotion } from "../lib/motion";
+import { colorOf, TopTruck } from "./Truck";
 
 /* One colour and icon per milestone, like a project-phase board. White text on all of them. */
 const ic = (d: ReactNode) => (
@@ -104,7 +105,7 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ready, miles.length]); // the road only exists once the data has loaded
-  // The toy car drives along the road to the progress point, turning with the bends.
+  // The pickup truck drives along the road to the progress point, turning with the bends.
   useEffect(() => {
     const path = progressPath.current, el = box.current;
     if (!path || !el || !width) return;
@@ -160,8 +161,8 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
         <span className="road-start" style={{ left: `${(start.x / 1000) * 100}%`, top: start.y }}>Start</span>
         {tip ? (
           <span className="road-car" style={{ left: tip.x, top: tip.y, transform: `translate(-50%, -50%) rotate(${tip.angle}deg)` }}
-            title={`${Math.round(covered * 100)}% of the road covered`} role="img" aria-label={`Car at ${Math.round(covered * 100)}% of the road`}>
-            <ToyCar />
+            title={`${Math.round(covered * 100)}% of the road covered`} role="img" aria-label={`Truck at ${Math.round(covered * 100)}% of the road`}>
+            <TopTruck color={member ? colorOf(member.slug) : undefined} />
           </span>
         ) : null}
 
@@ -315,33 +316,5 @@ function SharedRow({ text, items, me, done }: { text: string; items: Item[]; me?
       </div>
       {open && guide ? <GuideView guide={guide} /> : null}
     </div>
-  );
-}
-
-/** A toy wedge-shaped supercar seen from above, pointing right (our own drawing). */
-function ToyCar() {
-  return (
-    <svg viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">
-      <defs>
-        <linearGradient id="carbody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffd84a" /><stop offset=".5" stopColor="#f5b800" /><stop offset="1" stopColor="#d99a00" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="32" cy="17" rx="29" ry="13" fill="#0003" />
-      {/* tyres */}
-      <rect x="11" y="1.5" width="11" height="5" rx="2" fill="#1c1714" /><rect x="43" y="2.5" width="10" height="4.5" rx="2" fill="#1c1714" />
-      <rect x="11" y="25.5" width="11" height="5" rx="2" fill="#1c1714" /><rect x="43" y="25" width="10" height="4.5" rx="2" fill="#1c1714" />
-      {/* wedge body */}
-      <path d="M5 9.5 Q5 5 11 5 L46 6 Q60 8.5 62 16 Q60 23.5 46 26 L11 27 Q5 27 5 22.5 Z" fill="url(#carbody)" stroke="#b07c00" strokeWidth=".8" />
-      {/* rear wing and engine vents */}
-      <rect x="2.5" y="6.5" width="4" height="19" rx="1.5" fill="#1c1714" />
-      <path d="M13 11h7M13 14.5h7M13 18h7M13 21.5h7" stroke="#8a6200" strokeWidth="1.1" strokeLinecap="round" />
-      {/* cockpit glass */}
-      <path d="M25 9 L38 9.8 Q44 16 38 22.2 L25 23 Q21.5 16 25 9 Z" fill="#1c1714" />
-      <path d="M36 11 Q40.5 16 36 21" stroke="#9fd3ff" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity=".85" />
-      {/* racing stripe and headlights */}
-      <path d="M44 16 H60" stroke="#d23a24" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M55 9.5 l4 2.5M55 22.5 l4 -2.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
