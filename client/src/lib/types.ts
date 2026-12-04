@@ -16,11 +16,13 @@ export interface Member {
   avatarVersion?: number | null;
 }
 
-export interface TaskDoc { key: string; member: string; order: number; week: number; text: string; done: boolean; code?: string; kind?: TaskKind; source?: "github" | "manual"; evidence?: Evidence }
+/** be = backend repo, fe = frontend repo, both = both repos, "" = not code. */
+export type Side = "be" | "fe" | "both" | "";
+export interface TaskDoc { key: string; member: string; order: number; week: number; text: string; done: boolean; side?: Side; code?: string; kind?: TaskKind; source?: "github" | "manual"; evidence?: Evidence }
 /** code: ticked by a merged PR with its code · auto: GitHub works it out · other: ticked by hand. */
 export type TaskKind = "code" | "auto" | "other";
 export interface Evidence { repo: string; number?: number; url: string; title: string; at?: string }
-export type TaskMeta = Pick<TaskDoc, "code" | "kind" | "source" | "evidence">;
+export type TaskMeta = Pick<TaskDoc, "code" | "kind" | "source" | "evidence" | "side">;
 export interface GithubStatus { enabled: boolean; running: boolean; lastSync: string | null; lastError: string | null; lastTicked: number; repos: string[] }
 export interface VideoDoc {
   key: string; member: string; order: number; title: string; meta: string; url: string;

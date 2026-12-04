@@ -14,12 +14,18 @@ import { connectDb } from "../db";
 import { GitRecord, Member, Requirement, Setting, Task, TeamEvent, User, Video } from "../models";
 import { AUTO_TASKS, CURRENT_WEEK, EVENTS, GT, M, MILES, MODELS, NON_CODE, PH, REQS } from "./data";
 import { taskCode } from "../github/codes";
+import { sideOf } from "./sides";
 import { guideFor, MILESTONE_GUIDES } from "./guides";
 import { lengthFromMeta, youtubeIdFrom } from "../lib/watch";
 
 async function seed() {
   const resetUsers = process.argv.includes("--reset-users");
   const keep = !process.argv.includes("--reset-progress") && !resetUsers;
+  // Team rule: everyone works full stack. Refuse a checklist that has no backend or no frontend tasks.
+  for (const m of M) {
+    const sides = new Set(m.checks.map(c => sideOf(c[1])));
+    if (!sides.has("be") || !sides.has("fe")) throw new Error(`${m.name}'s checklist needs both backend and frontend tasks (every member works full stack).`);
+  }
   await connectDb();
 
   // Snapshot progress before reloading the data.

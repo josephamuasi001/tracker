@@ -18,6 +18,10 @@ Open the hub link and click **Log in** at the top right, then **Create an accoun
 
 Everyone can **see** every member's dashboard (tasks, videos, hours watched, Git record), but **only the owner can change it**: ticks, video progress and Git counters are locked on other people's pages, and the server refuses those changes too. Course requirements and the current week stay shared by the whole group.
 
+## Everyone works full stack
+
+Every member builds their feature in **both** repos: its models and endpoints in the backend, and its pages in the frontend. Each task is labelled **Backend**, **Frontend** or **Both repos**, and every Team card and member page shows the member's backend and frontend progress side by side. The labels come from `server/src/seed/sides.ts`, and `npm run seed` refuses a checklist that has no backend or no frontend tasks.
+
 ## Tasks ticked from GitHub
 
 The hub reads the two Choply repos (`dcit323-project-g27-backend` and `-frontend`) every 5 minutes, and straight away when someone opens it after a quiet spell. Anyone logged in can also press **Check now**.

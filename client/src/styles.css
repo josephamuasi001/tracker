@@ -869,3 +869,17 @@ nav.views a.chatlink{position:relative}
   .lane-card{animation:cardup .35s cubic-bezier(.2,.7,.2,1)}
   @keyframes cardup{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 }
+
+/* Full stack: Backend / Frontend labels on tasks and the split on member cards */
+.tb.side{border:1.5px solid currentColor;background:transparent;padding:0 7px}
+.tb.side.be{color:#2f62d9}.tb.side.fe{color:#c0267a}.tb.side.both{color:#0e9384}
+@media (prefers-color-scheme: dark){.tb.side.be{color:#7ea2ff}.tb.side.fe{color:#ff7fbf}.tb.side.both{color:#4fd1c1}}
+.stacksplit{display:grid;gap:4px;margin:8px 0 10px;max-width:420px}
+.stacksplit.compact{margin:6px 0 2px;gap:2px}
+.ss-row{display:grid;grid-template-columns:64px minmax(0,1fr) 38px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.stacksplit.compact .ss-row{font-size:12px;grid-template-columns:58px minmax(0,1fr) 34px}
+.ss-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.ss-bar span{display:block;height:100%;border-radius:99px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.ss-row.be .ss-label{color:#2f62d9}.ss-row.be .ss-bar span{background:#2f62d9}
+.ss-row.fe .ss-label{color:#c0267a}.ss-row.fe .ss-bar span{background:#c0267a}
+.ss-num{color:var(--soft);text-align:right}

@@ -6,7 +6,7 @@ import { useHub } from "../lib/hub";
 import { G, first, gitOk, gitPct, pctOf } from "../lib/logic";
 import { fmtDur, StudyItem, studyTotals } from "../components/Study";
 import type { GitKey } from "../lib/types";
-import { GithubLine } from "../components/GithubBits";
+import { GithubLine, StackSplit } from "../components/GithubBits";
 import { ago } from "../lib/ago";
 
 export default function MemberPage() {
@@ -51,6 +51,8 @@ export default function MemberPage() {
       <div className="cols">
         <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
           <div className="box"><h3>{whose} feature</h3><p style={{ margin: "0 0 8px" }}><b>{m.feature}</b></p>
+            <p className="note" style={{ margin: "0 0 6px" }}><b>Full stack:</b> {isMe ? "you build" : `${first(m)} builds`} this feature in both repos, the backend (models and endpoints) and the frontend (pages).</p>
+            <StackSplit slug={m.slug} />
             {m.models.length ? <p className="note" style={{ margin: "0 0 10px" }}>Model{m.models.length > 1 ? "s" : ""} {isMe ? "you own" : "owned"}: {m.models.map((x, i) => <span key={x}>{i ? " " : ""}<span className="tag">{x}</span></span>)}</p> : null}
             <ul className="plain">{m.tasks.map(t => <li key={t}>{t}</li>)}</ul>
             <p className="note">Suggested branches: {m.branches.map((b, i) => <span key={b}>{i ? ", " : ""}<code>{b}</code></span>)}</p></div>

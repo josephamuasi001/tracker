@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { StackSplit } from "../components/GithubBits";
 import { CountUp, Meter, SyncLine } from "../components/bits";
 import { useHub } from "../lib/hub";
 import { G, gitOk, pctOf, targets } from "../lib/logic";
@@ -45,6 +46,7 @@ export default function Team() {
                   <b>{m.name}{m.lead ? " 👑" : ""}{user?.member === m.slug ? <> <span className="tag">You</span></> : null}</b>
                   <span className="meta"> · {m.role}</span>
                   <Meter pct={mp} />
+                  <StackSplit slug={m.slug} compact />
                   <span className="meta">
                     <span>{"Videos " + st.done + "/" + st.total + (st.watched ? " · " + fmtDur(st.watched) + " watched" : "")}</span> · <span>{gitOk(git, m.slug, GT) ? "Git targets met ✓" : "Git: " + tot + "/" + GT.total + " commits, " + g.pro + "/" + GT.pro + " PRs, " + g.prr + "/" + GT.prr + " merged"}</span>
                   </span>

@@ -17,6 +17,7 @@ export function TaskBadges({ id }: { id: string }) {
   };
   return (
     <span className="tbadges">
+      {m.side ? <span className={"tb side " + m.side} title={SIDE_TITLE[m.side]}>{SIDE_LABEL[m.side]}</span> : null}
       {isDone && m.source === "github" && m.evidence ? (
         <a className="tb gh" href={m.evidence.url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
           title={`Ticked by GitHub: ${m.evidence.repo}${m.evidence.number ? " #" + m.evidence.number : ""} “${m.evidence.title}”`}>
@@ -28,6 +29,33 @@ export function TaskBadges({ id }: { id: string }) {
         <button type="button" className="tb code" onClick={copy} title={`Put “Done: ${m.code}” in the PR that finishes this task. When it's merged, GitHub ticks it. Click to copy.`}>{m.code}</button>
       ) : null}
       {!isDone && m.kind === "auto" ? <span className="tb auto" title="Ticks itself from GitHub: no code needed"><GhIcon /> auto</span> : null}
+    </span>
+  );
+}
+
+const SIDE_LABEL = { be: "Backend", fe: "Frontend", both: "Both repos" } as const;
+const SIDE_TITLE = { be: "Done in the backend repo (Express, models, endpoints)", fe: "Done in the frontend repo (React pages and components)", both: "Done in both the backend and frontend repos" } as const;
+
+/** A member's full-stack split: backend and frontend tasks, each with how many are done. */
+export function StackSplit({ slug, compact }: { slug: string; compact?: boolean }) {
+  const { items, tmeta, done } = useHub();
+  const mine = items.filter(i => i.m.slug === slug);
+  const part = (side: "be" | "fe") => {
+    const list = mine.filter(i => tmeta[i.id]?.side === side);
+    return { total: list.length, done: list.filter(i => done[i.id]).length };
+  };
+  const be = part("be"), fe = part("fe");
+  if (!be.total && !fe.total) return null;
+  const bar = (label: string, cls: string, p: { total: number; done: number }) => (
+    <span className={"ss-row " + cls}>
+      <span className="ss-label">{label}</span>
+      <span className="ss-bar" aria-hidden="true"><span style={{ width: (p.total ? (100 * p.done) / p.total : 0) + "%" }} /></span>
+      <span className="ss-num">{p.done}/{p.total}</span>
+    </span>
+  );
+  return (
+    <span className={"stacksplit" + (compact ? " compact" : "")} aria-label={`Backend ${be.done} of ${be.total} tasks done, frontend ${fe.done} of ${fe.total} done`}>
+      {bar("Backend", "be", be)}{bar("Frontend", "fe", fe)}
     </span>
   );
 }

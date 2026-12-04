@@ -155,7 +155,7 @@ export default function MilestoneBoard({ member }: { member?: Member } = {}) {
           <path d={d} className="road-base" vectorEffect="non-scaling-stroke" />
           <path d={d} className="road-lane" vectorEffect="non-scaling-stroke" />
           <path ref={progressPath} d={d} className="road-progress" vectorEffect="non-scaling-stroke" pathLength={1000}
-            strokeDasharray="1000" strokeDashoffset={grow ? 1000 * (1 - covered) : 1000} stroke="url(#roadfill)" />
+            strokeDasharray="1000 4000" strokeDashoffset={grow ? 1000 * (1 - covered) : 1000} stroke="url(#roadfill)" />
         </svg>
 
         <span className="road-start" style={{ left: `${(start.x / 1000) * 100}%`, top: start.y }}>Start</span>

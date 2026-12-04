@@ -3,13 +3,15 @@ import { z } from "zod";
 import { HttpError, validate } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
 import { Member, Task } from "../models";
+import { sideOf } from "../seed/sides";
 
 const r = Router();
 const fields = "-_id key member order week text done updatedBy updatedAt code kind source evidence";
 
 r.get("/", async (req, res) => {
   const q = validate(z.object({ member: z.string().optional() }), req.query);
-  res.json(await Task.find(q.member ? { member: q.member } : {}).select(fields).sort({ member: 1, order: 1 }).lean());
+  const list = await Task.find(q.member ? { member: q.member } : {}).select(fields).sort({ member: 1, order: 1 }).lean();
+  res.json(list.map(t => ({ ...t, side: sideOf(t.text) }))); // backend, frontend, both, or "" (not code)
 });
 
 r.patch("/:key", requireAuth, async (req, res) => {

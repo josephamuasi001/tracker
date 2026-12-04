@@ -162,7 +162,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     const g: Record<string, GitCounts> = {};
     for (const r of git) g[r.member] = isLocal("git:" + r.member, start) && d.git[r.member] ? d.git[r.member] : { fe: r.fe, be: r.be, pro: r.pro, prr: r.prr };
     const tmeta: Record<string, TaskMeta> = {};
-    for (const t of tasks) tmeta[t.key] = { code: t.code, kind: t.kind, source: t.source, evidence: t.evidence };
+    for (const t of tasks) tmeta[t.key] = { code: t.code, kind: t.kind, source: t.source, evidence: t.evidence, side: t.side };
     const gitSrc: Data["gitSrc"] = {};
     for (const r of git) gitSrc[r.member] = { source: r.source, syncedAt: r.syncedAt };
     data.current = { done, vs, vp, git: g, cw: isLocal("week", start) ? d.cw : cw, tmeta, gitSrc };
