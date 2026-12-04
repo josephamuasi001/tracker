@@ -18,6 +18,17 @@ Open the hub link and click **Log in** at the top right, then **Create an accoun
 
 Everyone can **see** every member's dashboard (tasks, videos, hours watched, Git record), but **only the owner can change it**: ticks, video progress and Git counters are locked on other people's pages, and the server refuses those changes too. Course requirements and the current week stay shared by the whole group.
 
+## Tasks ticked from GitHub
+
+The hub reads the two Choply repos (`dcit323-project-g27-backend` and `-frontend`) every 5 minutes, and straight away when someone opens it after a quiet spell. Anyone logged in can also press **Check now**.
+
+- **Task codes.** Every task shows a short code such as `JA-7KQ` (click it to copy). Put `Done: JA-7KQ` in the description of the PR that finishes the task. When the PR is **merged**, the task ticks itself and links to the PR. Only the PR's author can tick their own tasks this way.
+- **Automatic tasks** (marked *auto*): “Open PR #1 / #2”, “Review and merge a teammate's PR (1 of 2 / 2 of 2)” and “Link your Git email” tick themselves from GitHub.
+- **Git record.** Commits on main (merge commits don't count), PRs opened and teammates' PRs merged are counted from GitHub, and can't be changed by hand any more.
+- **By hand.** Tasks with no trace in the code (meetings, agreements, Figma, testing, deploying, the reflection, presenting) are still ticked by hand. A code task ticked by hand shows *self-reported* until a merged PR confirms it. GitHub ticks each task only once, so you can still untick it.
+- GitHub usernames are in `server/src/seed/data.ts`: Afi-1 (Wendy), josephamuasi001 (Joseph), Rolie-CODE (Roland), anobea (Gladys), MCSalifu (Marcia).
+- **Set-up:** add `GITHUB_TOKEN` on Render (Environment): a classic GitHub token with the `repo` scope from an account that can read both repos. Then run `npm run seed` once so every task gets its code. To see what a check would do without changing anything: `GITHUB_TOKEN=... npm run github:check --prefix server`.
+
 ## Studying inside the hub
 
 Each study video plays in the hub. While it plays in a visible tab, the time is recorded automatically and checked by the server: skipping ahead, speeds above 2× and background tabs don't count, and re-watching a part doesn't count twice. Each video shows **time watched** and **time left**, and becomes **Watched ✓** by itself once 90% has really been watched. For topic searches, the owner picks one YouTube video to follow (the hub checks with YouTube that it's real and playable).
@@ -58,6 +69,7 @@ npm run dev                          # API on :4000, React on http://localhost:5
 |---|---|
 | `MONGODB_URI` | Atlas connection string, including the database name (`/choply-hub`) |
 | `JWT_SECRET` | A long random string used to sign login tokens |
+| `GITHUB_TOKEN` | Read access to the private Choply repos, so merged PRs tick tasks and Git records count themselves. Without it everything stays manual |
 | `PORT` | Port for Express (defaults to 4000; Render sets it) |
 | `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | Meeting relay (TURN) so members on mobile data or strict Wi-Fi can connect. Alternatives: `METERED_TURN_APP` + `METERED_TURN_API_KEY`, or `TURN_URLS` + `TURN_USERNAME` + `TURN_CREDENTIAL` (see API.md) |
 

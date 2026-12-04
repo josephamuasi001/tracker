@@ -820,3 +820,20 @@ nav.views a.chatlink{position:relative}
 /* The roadmap's top-down pickup is a bit longer than the old toy car */
 .road-car{width:72px;height:34px}
 .road.narrow .road-car{width:52px;height:25px}
+
+/* GitHub: task codes, "ticked by PR" badges, connection line */
+.tbadges{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:8px;vertical-align:1px}
+.chk .tbadges{text-decoration:none}
+.tb{display:inline-flex;align-items:center;gap:4px;font:800 11.5px "Nunito Sans";letter-spacing:.02em;border-radius:99px;padding:1px 8px;line-height:1.6;white-space:nowrap;text-decoration:none}
+.tb.code{border:1.5px dashed var(--soft);background:var(--bg);color:var(--ink);font-family:ui-monospace,Consolas,monospace;cursor:copy}
+.tb.code:hover{border-color:var(--pepper);color:var(--pepper)}
+.tb.gh{background:var(--ink);color:var(--bg)}
+.tb.gh:hover{background:var(--ok)}
+.tb.self{background:var(--palm-soft);color:var(--ink)}
+.tb.auto{background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--soft)}
+.ghline{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;font-size:14px;
+  background:color-mix(in srgb,var(--ok) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line))}
+.ghline>span{flex:1 1 280px}
+.ghline.off{background:var(--card);border-color:var(--line);color:var(--soft)}
+.ghline.err{background:color-mix(in srgb,var(--pepper) 8%,var(--bg));border-color:color-mix(in srgb,var(--pepper) 40%,var(--line))}
+.ghline .linkbtn{min-height:32px;font-size:14px}

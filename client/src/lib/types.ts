@@ -11,11 +11,17 @@ export interface Member {
   branches: string[];
   tasks: string[];
   claimed: boolean;
+  github?: string;
   /** Changes whenever the member uploads a new profile picture; null = no photo (show initials). */
   avatarVersion?: number | null;
 }
 
-export interface TaskDoc { key: string; member: string; order: number; week: number; text: string; done: boolean }
+export interface TaskDoc { key: string; member: string; order: number; week: number; text: string; done: boolean; code?: string; kind?: TaskKind; source?: "github" | "manual"; evidence?: Evidence }
+/** code: ticked by a merged PR with its code · auto: GitHub works it out · other: ticked by hand. */
+export type TaskKind = "code" | "auto" | "other";
+export interface Evidence { repo: string; number?: number; url: string; title: string; at?: string }
+export type TaskMeta = Pick<TaskDoc, "code" | "kind" | "source" | "evidence">;
+export interface GithubStatus { enabled: boolean; running: boolean; lastSync: string | null; lastError: string | null; lastTicked: number; repos: string[] }
 export interface VideoDoc {
   key: string; member: string; order: number; title: string; meta: string; url: string;
   why: string; search: boolean; status: 0 | 1 | 2;
@@ -23,7 +29,7 @@ export interface VideoDoc {
   youtubeId: string | null; pickedTitle?: string; expectedSec?: number; durationSec: number; watchedSec: number; lastPosition: number; completedAt?: string;
 }
 export type VideoProgress = Pick<VideoDoc, "status" | "youtubeId" | "pickedTitle" | "durationSec" | "watchedSec" | "lastPosition" | "completedAt">;
-export interface GitDoc { member: string; fe: number; be: number; pro: number; prr: number }
+export interface GitDoc { member: string; fe: number; be: number; pro: number; prr: number; source?: "github" | "manual"; syncedAt?: string }
 export interface RequirementDoc { key: string; order: number; text: string; done: boolean }
 export interface Settings {
   currentWeek: number;

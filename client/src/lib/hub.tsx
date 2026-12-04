@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { api, ApiError, getToken, setToken } from "./api";
 import { celebrate } from "./motion";
 import type {
-  GitCounts, GitDoc, GitKey, GitTargets, Guide, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc, VideoProgress,
+  GitCounts, GitDoc, GitKey, GitTargets, GithubStatus, Guide, TaskMeta, Item, Member, Message, MilestoneGuide, NewEvent, ReqItem, RequirementDoc, Settings, TaskDoc, TeamEvent, User, VideoDoc, VideoProgress,
 } from "./types";
 
 const POLL_MS = 10_000;
@@ -14,6 +14,8 @@ interface Data {
   vp: Record<string, VideoProgress>; // real watch progress, keyed by video id
   git: Record<string, GitCounts>; // keyed by member slug
   cw: number; // current course week, 0 = not set
+  tmeta: Record<string, TaskMeta>; // GitHub code, kind, who ticked it and the PR that did, keyed by task id
+  gitSrc: Record<string, { source?: "github" | "manual"; syncedAt?: string }>; // keyed by member slug
 }
 
 export interface Hub extends Data {
@@ -57,6 +59,10 @@ export interface Hub extends Data {
   postMessage: (kind: Message["kind"], text: string) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
   refreshMessages: () => Promise<void>;
+  /** Is the hub connected to the Choply repos on GitHub? */
+  github: GithubStatus | null;
+  /** Ask the server to check GitHub now; resolves with how many tasks it ticked. */
+  checkGithub: () => Promise<number>;
 }
 
 const Ctx = createContext<Hub | null>(null);
@@ -85,7 +91,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [authChecked, setAuthChecked] = useState(false);
 
   // Mutable source of truth (like the reference's globals); rerender() after changing it.
-  const data = useRef<Data>({ done: {}, vs: {}, vp: {}, git: {}, cw: 0 });
+  const data = useRef<Data>({ done: {}, vs: {}, vp: {}, git: {}, cw: 0, tmeta: {}, gitSrc: {} });
   const structRef = useRef<Structure | null>(null);
   const errorUntil = useRef(0);
 
@@ -155,7 +161,11 @@ export function HubProvider({ children }: { children: ReactNode }) {
     }
     const g: Record<string, GitCounts> = {};
     for (const r of git) g[r.member] = isLocal("git:" + r.member, start) && d.git[r.member] ? d.git[r.member] : { fe: r.fe, be: r.be, pro: r.pro, prr: r.prr };
-    data.current = { done, vs, vp, git: g, cw: isLocal("week", start) ? d.cw : cw };
+    const tmeta: Record<string, TaskMeta> = {};
+    for (const t of tasks) tmeta[t.key] = { code: t.code, kind: t.kind, source: t.source, evidence: t.evidence };
+    const gitSrc: Data["gitSrc"] = {};
+    for (const r of git) gitSrc[r.member] = { source: r.source, syncedAt: r.syncedAt };
+    data.current = { done, vs, vp, git: g, cw: isLocal("week", start) ? d.cw : cw, tmeta, gitSrc };
     rerender();
   }, []);
 
@@ -163,6 +173,10 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [guides, setGuides] = useState<Record<string, Guide>>({});
   const [announcements, setAnnouncements] = useState<Message[]>([]);
   const [chat, setChat] = useState<Message[]>([]);
+  const [github, setGithub] = useState<GithubStatus | null>(null);
+  const loadGithub = useCallback(async () => {
+    try { const s = await api<GithubStatus>("/github/status"); setGithub(prev => (JSON.stringify(prev) === JSON.stringify(s) ? prev : s)); } catch { /* optional */ }
+  }, []);
   const same = <T,>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b);
   const refreshMessages = useCallback(async () => {
     try {
@@ -221,6 +235,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     applyValues(tasks, vids, git, reqs, settings.currentWeek, start);
     void loadEvents();
     void refreshMessages();
+    void loadGithub();
     api<Record<string, Guide>>("/guides").then(setGuides).catch(() => {});
   }, [applyValues]);
 
@@ -233,6 +248,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     applyValues(tasks, vids, git, reqs, week.value, start);
     void loadEvents();
     void reloadMembers().catch(() => {}); // new photos and registrations
+    void loadGithub();
     void refreshMessages();
   }, [applyValues]);
 
@@ -372,6 +388,13 @@ export function HubProvider({ children }: { children: ReactNode }) {
     push("week", () => api("/settings/currentWeek", { method: "PUT", body: { value: n } }));
   }, [push]);
 
+  const checkGithub = useCallback(async () => {
+    const r = await api<{ status: GithubStatus; ticked: unknown[] }>("/github/sync", { method: "POST" });
+    setGithub(r.status);
+    await poll();
+    return r.ticked.length;
+  }, [poll]);
+
   const d = data.current;
   const value = useMemo<Hub>(() => ({
     ready: !!structure,
@@ -389,7 +412,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
     events, createEvent, deleteEvent, uploadAvatar, removeAvatar,
     guides, milestoneGuides: structure?.settings.milestoneGuides ?? [],
     announcements, chat, postMessage, deleteMessage, refreshMessages,
-  }), [uploadAvatar, removeAvatar, guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
+    tmeta: d.tmeta, gitSrc: d.gitSrc, github, checkGithub,
+  }), [github, checkGithub, uploadAvatar, removeAvatar, guides, announcements, chat, postMessage, deleteMessage, refreshMessages, structure, d, sync, user, authChecked, setDone, saveVideoProgress, pickVideo, bumpGit, setWeek, login, register, logoutLocal, reloadMembers, events, createEvent, deleteEvent]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

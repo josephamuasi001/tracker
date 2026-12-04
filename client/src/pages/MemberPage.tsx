@@ -6,10 +6,12 @@ import { useHub } from "../lib/hub";
 import { G, first, gitOk, gitPct, pctOf } from "../lib/logic";
 import { fmtDur, StudyItem, studyTotals } from "../components/Study";
 import type { GitKey } from "../lib/types";
+import { GithubLine } from "../components/GithubBits";
+import { ago } from "../lib/ago";
 
 export default function MemberPage() {
   const { slug = "" } = useParams();
-  const { ready, members, items, videos, done, vp, git, GT, user, authChecked, bumpGit } = useHub();
+  const { ready, members, items, videos, done, vp, git, GT, user, authChecked, bumpGit, gitSrc } = useHub();
   if (!ready) return <section data-view="member" className="band on"><div className="wrap" id="member"></div></section>;
   const m = members.find(x => x.slug === slug);
   if (!m) return <Navigate to="/team" replace />;
@@ -20,7 +22,8 @@ export default function MemberPage() {
   const studyPct = st.watched + st.left ? Math.round((100 * st.watched) / (st.watched + st.left)) : 0;
   const p = pctOf(mine, done);
   const g = G(git, m.slug), tot = g.fe + g.be, ok = gitOk(git, m.slug, GT), gp = gitPct(g, GT);
-  const canGit = user?.member === m.slug;
+  const fromGh = gitSrc[m.slug]?.source === "github", syncedAt = gitSrc[m.slug]?.syncedAt;
+  const canGit = user?.member === m.slug && !fromGh;
   const isMe = canGit;
   const whose = isMe ? "Your" : `${first(m)}'s`;
   const GROWS: [GitKey, string, number][] = [["fe","Frontend commits",GT.fe],["be","Backend commits",GT.be],["pro","Pull requests opened",GT.pro],["prr","PRs reviewed & merged",GT.prr]];
@@ -41,6 +44,7 @@ export default function MemberPage() {
         <h2>{isMe ? "Your road" : `${first(m)}'s road`}</h2>
         <p className="lede">{isMe ? "Your" : `${first(m)}'s`} tasks, milestone by milestone. The coloured road shows how far {isMe ? "you've" : `${first(m)} has`} got. Click a milestone to see what's done and what's still to do, with <b>Steps</b> for every task.</p>
         <LoginNote style={{ margin: "6px 0 0" }} />
+        <GithubLine />
         <MilestoneBoard member={m} />
       </section>
 
@@ -51,23 +55,27 @@ export default function MemberPage() {
             <ul className="plain">{m.tasks.map(t => <li key={t}>{t}</li>)}</ul>
             <p className="note">Suggested branches: {m.branches.map((b, i) => <span key={b}>{i ? ", " : ""}<code>{b}</code></span>)}</p></div>
 
-          <div className="box"><h3>{whose} Git record</h3><p className="note" style={{ margin: "0 0 10px" }}>Update this as you go: real commits only, and PRs a teammate merged.</p>
+          <div className="box"><h3>{whose} Git record</h3>{fromGh
+              ? <p className="note" style={{ margin: "0 0 10px" }}>Counted automatically from the Choply repos{m.github ? <> for <b>@{m.github}</b></> : null}: commits on main (not merges), PRs opened, and teammates' PRs merged.{syncedAt ? ` Updated ${ago(syncedAt)}.` : ""}</p>
+              : <p className="note" style={{ margin: "0 0 10px" }}>Update this as you go: real commits only, and PRs a teammate merged.</p>}
             <div className="gitgrid">
               {GROWS.map(([k, label, t]) => (
                 <div className="grow" key={k}>
                   <span>{label}<small>target {t}+</small></span>
                   <span className="ctr">
-                    <button type="button" disabled={!canGit} onClick={() => bumpGit(m.slug, k, -1)} aria-label={`Decrease ${label}`}>−</button>
+                    {fromGh ? null : <button type="button" disabled={!canGit} onClick={() => bumpGit(m.slug, k, -1)} aria-label={`Decrease ${label}`}>−</button>}
                     <b>{g[k]}</b>
-                    <button type="button" disabled={!canGit} onClick={() => bumpGit(m.slug, k, 1)} aria-label={`Increase ${label}`}>+</button>
+                    {fromGh ? null : <button type="button" disabled={!canGit} onClick={() => bumpGit(m.slug, k, 1)} aria-label={`Increase ${label}`}>+</button>}
                   </span>
                   <em className={g[k] >= t ? "ok" : ""}>{g[k] >= t ? "✓" : (t - g[k]) + " to go"}</em>
                 </div>
               ))}
               <div className="grow"><span>Total commits<small>target {GT.total}+</small></span><span className="ctr"><b>{tot}</b></span><em className={tot >= GT.total ? "ok" : ""}>{tot >= GT.total ? "✓" : (GT.total - tot) + " to go"}</em></div>
             </div>
-            <LoginNote />
-            {user && !canGit && authChecked ? <p className="note lock">Only {first(m)} can change these counters.</p> : null}
+            {fromGh ? <GithubLine compact /> : <>
+              <LoginNote />
+              {user && !canGit && authChecked ? <p className="note lock">Only {first(m)} can change these counters.</p> : null}
+            </>}
           </div>
         </div>
 

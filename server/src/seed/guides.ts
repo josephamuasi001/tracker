@@ -24,14 +24,15 @@ const PR = (repo: "backend" | "frontend"): Guide => g(
     "Before pushing, run the project and make sure it builds: `npm run build`.",
     "Push your branch: `git push -u origin feat/<your-module>-<your-name>`.",
     "On GitHub click **Compare & pull request**. Base branch: `main`. Give it a clear title and, in the description, list what it adds, how to test it" + (repo === "backend" ? " (example requests and responses)" : " (which pages to open, with screenshots)") + ", and anything the reviewer should look at closely.",
+    "**Let the hub tick your tasks:** each task on the hub has a short code (like `JA-7KQ`; click it to copy). In the PR description add one line per task this PR finishes, e.g. `Done: JA-7KQ`. When the PR is merged, the hub ticks those tasks for you, with a link to the PR.",
     "Ask a teammate to review it (assign them on GitHub and tell them in the group chat). **Do not merge it yourself, or you get a zero.**",
     "If they ask for changes, fix them with new commits on the same branch. The PR updates by itself.",
   ],
-  "Add +1 to “Pull requests opened” on your Git record when it's open, and +1 to commits for each real commit.",
+  "The hub counts your PRs and commits from GitHub by itself, and ticks this task as soon as the PR is open.",
 );
 
 const REVIEW = g(
-  "You reviewed, approved and merged a teammate's PR, and main still runs. Add +1 to “PRs reviewed & merged” on your Git record.",
+  "You reviewed, approved and merged a teammate's PR, and main still runs. The hub sees the merge on GitHub and ticks this for you.",
   [
     "Pick an open PR from a teammate that nobody else is reviewing, and say in the group chat that you're taking it. It must not be your own PR.",
     "Open the **Commits** tab: every commit must be by your teammate's own account. If you see a bot author or a `Co-authored-by` line from Claude, Copilot or another AI, ask them to redo those commits themselves before you merge.",
@@ -673,6 +674,7 @@ export const MILESTONE_GUIDES: MilestoneGuide[] = [
       "Build your models and endpoints first, and test them with Thunder Client or Postman.",
       "Build your pages using sample data or your real endpoints.",
       "Commit small and often in both repos (aim for 4+ real commits in this phase). Make every commit yourself: no AI tool commits for you.",
+      "Put `Done: <task code>` in each PR description for the tasks it finishes. The hub ticks them when the PR is merged.",
       "Load the data: Joseph seeds the restaurants, then Marcia seeds the menus, and Roland seeds the admin account.",
       "Open PR #1 (backend) and ask a teammate to review it.",
       "Use the hub's Chat or a meeting if you're blocked. Don't wait until the deadline.",

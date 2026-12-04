@@ -12,7 +12,8 @@
 import mongoose from "mongoose";
 import { connectDb } from "../db";
 import { GitRecord, Member, Requirement, Setting, Task, TeamEvent, User, Video } from "../models";
-import { CURRENT_WEEK, EVENTS, GT, M, MILES, MODELS, PH, REQS } from "./data";
+import { AUTO_TASKS, CURRENT_WEEK, EVENTS, GT, M, MILES, MODELS, NON_CODE, PH, REQS } from "./data";
+import { taskCode } from "../github/codes";
 import { guideFor, MILESTONE_GUIDES } from "./guides";
 import { lengthFromMeta, youtubeIdFrom } from "../lib/watch";
 
@@ -24,12 +25,12 @@ async function seed() {
   // Snapshot progress before reloading the data.
   const prev = keep
     ? {
-        tasks: await Task.find({ done: true }).select("member text updatedBy -_id").lean(),
+        tasks: await Task.find({ $or: [{ done: true }, { evidence: { $exists: true } }] }).select("member text done updatedBy source evidence -_id").lean(),
         // Real watch progress (manual "Watched" clicks from before tracking aren't kept: completion is earned now).
         videos: await Video.find({ $or: [{ watchedSec: { $gt: 0 } }, { search: true, youtubeId: { $ne: null } }] })
           .select("member title youtubeId pickedTitle durationSec segments watchedSec lastPosition status completedAt updatedBy -_id").lean(),
         reqs: await Requirement.find({ done: true }).select("key updatedBy -_id").lean(),
-        git: await GitRecord.find().select("member fe be pro prr -_id").lean(),
+        git: await GitRecord.find().select("member fe be pro prr source syncedAt -_id").lean(),
         week: (await Setting.findOne({ key: "currentWeek" }).lean())?.value as number | undefined,
       }
     : null;
@@ -47,12 +48,22 @@ async function seed() {
   await Member.insertMany(
     M.map((m, order) => ({
       slug: m.id, order, name: m.name, initials: m.init, sid: m.sid, role: m.role, lead: !!m.lead,
-      feature: m.feature, models: m.models, branches: m.branches, tasks: m.tasks,
+      feature: m.feature, models: m.models, branches: m.branches, tasks: m.tasks, github: m.github,
     }))
   );
   // Same ids as the reference: <member>-p<i> for checklist items, <member>-w<i> for videos.
+  const auto = new Set<string>(Object.values(AUTO_TASKS));
   await Task.insertMany(
-    M.flatMap(m => m.checks.map((c, i) => ({ key: `${m.id}-p${i}`, member: m.id, order: i, week: c[0], text: c[1], done: false, guide: guideFor(c[1]) })))
+    M.flatMap(m => {
+      const used = new Set<string>();
+      return m.checks.map((c, i) => {
+        let salt = 0, code = taskCode(m.init, c[1]);
+        while (used.has(code)) code = taskCode(m.init, c[1], ++salt); // never two tasks with one code
+        used.add(code);
+        const kind = auto.has(c[1]) ? "auto" : NON_CODE.test(c[1]) ? "other" : "code";
+        return { key: `${m.id}-p${i}`, member: m.id, order: i, week: c[0], text: c[1], done: false, guide: guideFor(c[1]), code, kind };
+      });
+    })
   );
   await Video.insertMany(
     M.flatMap(m =>
@@ -84,7 +95,7 @@ async function seed() {
   let restored = "";
   if (prev) {
     let t = 0, v = 0, r = 0;
-    for (const x of prev.tasks) t += (await Task.updateOne({ member: x.member, text: x.text }, { done: true, updatedBy: x.updatedBy })).modifiedCount;
+    for (const x of prev.tasks) t += (await Task.updateOne({ member: x.member, text: x.text }, { done: x.done, updatedBy: x.updatedBy, source: x.source, evidence: x.evidence })).modifiedCount;
     for (const x of prev.videos) {
       const { member, title, ...progress } = x;
       const target = await Video.findOne({ member, title });
@@ -95,10 +106,10 @@ async function seed() {
       }
     }
     for (const x of prev.reqs) r += (await Requirement.updateOne({ key: x.key }, { done: true, updatedBy: x.updatedBy })).modifiedCount;
-    for (const x of prev.git) await GitRecord.updateOne({ member: x.member }, { fe: x.fe, be: x.be, pro: x.pro, prr: x.prr });
+    for (const x of prev.git) await GitRecord.updateOne({ member: x.member }, { fe: x.fe, be: x.be, pro: x.pro, prr: x.prr, source: x.source, syncedAt: x.syncedAt });
     const lost = prev.tasks.length - t;
-    restored = ` Kept progress: ${t} ticked tasks, ${v} videos, ${r} requirements, ${prev.git.length} Git records` +
-      (lost ? ` (${lost} ticked task(s) no longer exist in the new checklist)` : "") + ".";
+    restored = ` Kept progress: ${t} tasks (ticks and GitHub links), ${v} videos, ${r} requirements, ${prev.git.length} Git records` +
+      (lost ? ` (${lost} task(s) no longer exist in the new checklist)` : "") + ".";
   }
 
   const [members, tasks, videos, git, reqs, settings, users] = await Promise.all([

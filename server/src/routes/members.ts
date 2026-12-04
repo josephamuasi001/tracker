@@ -4,7 +4,7 @@ import { requireAuth } from "../middleware/auth";
 import { Avatar, Member, User } from "../models";
 
 const r = Router();
-const fields = "-_id slug order name initials sid role lead feature models branches tasks";
+const fields = "-_id slug order name initials sid role lead feature models branches tasks github";
 const MAX_BYTES = 300 * 1024;
 
 /** Photo versions (for cache-busting URLs): slug → timestamp. */

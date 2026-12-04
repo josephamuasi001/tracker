@@ -12,6 +12,7 @@ export interface IMember {
   models: string[];
   branches: string[];
   tasks: string[]; // the "Your feature" bullet list
+  github?: string; // GitHub username, used to credit commits and PRs
 }
 
 const memberSchema = new Schema<IMember>({
@@ -26,6 +27,7 @@ const memberSchema = new Schema<IMember>({
   models: [String],
   branches: [String],
   tasks: [String],
+  github: String,
 });
 
 export const Member = model<IMember>("Member", memberSchema);

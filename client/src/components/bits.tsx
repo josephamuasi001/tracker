@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useHub } from "../lib/hub";
 import { GuideView } from "./Guide";
+import { TaskBadges } from "./GithubBits";
 import { reducedMotion } from "../lib/motion";
 
 /** A checklist row, same markup as the reference's chk(), plus a "Steps" button that opens the task's guide. */
@@ -19,6 +20,7 @@ export function Chk({ id, t, who, withGuide, owner }: { id: string; t: string; w
         onChange={e => setDone(id, e.target.checked)}
       />
       <span>{t}</span>
+      <TaskBadges id={id} />
       {who ? <em className="who">{who}</em> : null}
     </label>
   );

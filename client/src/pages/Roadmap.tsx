@@ -1,6 +1,7 @@
 import BuildMap from "../components/BuildMap";
 import MilestoneBoard from "../components/MilestoneBoard";
 import { LoginNote } from "../components/bits";
+import { GithubLine } from "../components/GithubBits";
 import { useHub } from "../lib/hub";
 
 export default function Roadmap() {
@@ -19,6 +20,7 @@ export default function Roadmap() {
         <span className="note" id="cwNote" style={{ margin: 0 }}>{cw ? "Milestones run from Week " + Math.min(cw, 10) + " to Week 10, leaving Weeks 11–12 to present." : "Not set yet."}</span>
       </div>
       <LoginNote style={{ marginTop: 8 }} />
+      <GithubLine />
       {user ? <p className="note" style={{ marginTop: 8 }}>You can tick only your own tasks. Everyone else's are view-only.</p> : null}
 
       <h2 style={{ marginTop: 28 }}>How everyone's parts build Choply</h2>

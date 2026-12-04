@@ -35,13 +35,15 @@ Base path: `/api`. Every request and response body is JSON.
 | GET | `/api/members/:slug/avatar` | none | `200` the image (cached; the URL carries `?v=<avatarVersion>`) or `404` | No |
 | PUT | `/api/members/:slug/avatar` | the image itself: `image/jpeg`, `image/png` or `image/webp`, up to 300 KB (the hub crops and shrinks to 256×256 first) | `200 { avatarVersion }` | Yes, **own profile only** |
 | DELETE | `/api/members/:slug/avatar` | none | `204` (back to initials) | Yes, **own profile only** |
-| GET | `/api/tasks` (optional `?member=slug`) | none | `200 Task[]` | No |
+| GET | `/api/tasks` (optional `?member=slug`) | none | `200 Task[]`, each with `code` (e.g. `JA-7KQ`), `kind` (`code`, `auto` or `other`), `source` (`github` or `manual`) and, when GitHub ticked it, `evidence { repo, number, url, title, at }` | No |
 | PATCH | `/api/tasks/:key` | `{ done: boolean }` | `200 Task` | Yes, **the task's owner only** (403 for anyone else) |
 | GET | `/api/videos` (optional `?member=slug`) | none | `200 Video[]` | No |
 | PUT | `/api/videos/:key/source` | `{ url }`: a YouTube video link, for a topic search | `200 Video` (progress starts again if the video changes) | Yes, **owner only** |
 | POST | `/api/videos/:key/progress` | `{ segments: [[from, to], …], position, duration }` (seconds) | `200 Video` | Yes, **owner only** |
 | GET | `/api/git` | none | `200 GitRecord[]` | No |
-| PATCH | `/api/git/:slug` | any of `{ fe, be, pro, prr }` (whole numbers 0–99) | `200 GitRecord` | Yes, **own record only** |
+| PATCH | `/api/git/:slug` | any of `{ fe, be, pro, prr }` (whole numbers 0–99) | `200 GitRecord`; `409` once the record is counted from GitHub (`source: "github"`) | Yes, **own record only** |
+| GET | `/api/github/status` | none | `200 { enabled, running, lastSync, lastError, lastTicked, repos }`; also starts a check if the last one is over 5 minutes old | No |
+| POST | `/api/github/sync` | none | `200 { status, ticked[], unmatched[] }`: check GitHub now. `409` if no `GITHUB_TOKEN`, `429` if checked under a minute ago | Yes |
 | GET | `/api/requirements` | none | `200 Requirement[]` | No |
 | PATCH | `/api/requirements/:key` | `{ done: boolean }` | `200 Requirement` | Yes |
 | GET | `/api/settings` | none | `200 { currentWeek, phases, milestones, modelsTable, gitTargets }` | No |

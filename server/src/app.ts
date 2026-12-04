@@ -12,6 +12,7 @@ import settings from "./routes/settings";
 import events from "./routes/events";
 import messages from "./routes/messages";
 import guides from "./routes/guides";
+import github from "./routes/github";
 import { roomsSummary } from "./meet/socket";
 import { relayStatus } from "./meet/ice";
 import { errorHandler, notFound } from "./middleware/error";
@@ -40,6 +41,7 @@ export function createApp() {
   api.use("/events", events);
   api.use("/messages", messages);
   api.use("/guides", guides);
+  api.use("/github", github);
   api.get("/meet/rooms", (_req, res) => { res.json(roomsSummary()); });
   api.get("/meet/ice-status", async (_req, res) => { res.json(await relayStatus()); });
   api.use(notFound);

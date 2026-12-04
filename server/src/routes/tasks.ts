@@ -5,7 +5,7 @@ import { requireAuth } from "../middleware/auth";
 import { Member, Task } from "../models";
 
 const r = Router();
-const fields = "-_id key member order week text done updatedBy updatedAt";
+const fields = "-_id key member order week text done updatedBy updatedAt code kind source evidence";
 
 r.get("/", async (req, res) => {
   const q = validate(z.object({ member: z.string().optional() }), req.query);
@@ -22,7 +22,7 @@ r.patch("/:key", requireAuth, async (req, res) => {
     const owner = await Member.findOne({ slug: task.member }).select("name").lean();
     { const who = owner?.name.split(" ")[0]; throw new HttpError(403, who ? `This is ${who}'s checklist. Only ${who} can tick it.` : "Only the owner can tick this checklist."); }
   }
-  const t = await Task.findOneAndUpdate({ key }, { done, updatedBy: req.user!.member }, { new: true }).select(fields).lean();
+  const t = await Task.findOneAndUpdate({ key }, { done, updatedBy: req.user!.member, source: "manual" }, { new: true }).select(fields).lean();
   res.json(t);
 });
 
