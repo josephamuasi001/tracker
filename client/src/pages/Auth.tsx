@@ -53,8 +53,9 @@ export function Register() {
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (!f.member) throw new Error("Pick which member you are.");
-    if (!/^d{8}$/.test(f.studentId.trim())) throw new Error("Enter your 8-digit student ID.");
-    await register(f);
+    const studentId = f.studentId.replace(/\s+/g, ""); // "2237 6230" is fine too
+    if (!/^\d{8}$/.test(studentId)) throw new Error("Enter your 8-digit student ID.");
+    await register({ ...f, studentId });
   });
   useEffect(() => { if (ready) void reloadMembers().catch(() => {}); }, [ready, reloadMembers]);
   if (user) return <Navigate to={next} replace />;
@@ -67,7 +68,7 @@ export function Register() {
         <label>Your name<input autoComplete="name" required value={f.name} onChange={set("name")} /></label>
         <label>Email<input type="email" autoComplete="email" required value={f.email} onChange={set("email")} /></label>
         <label>Password<input type="password" autoComplete="new-password" minLength={8} required value={f.password} onChange={set("password")} /><small>At least 8 characters.</small></label>
-        <label>Student ID<input inputMode="numeric" autoComplete="off" required maxLength={8} value={f.studentId} onChange={set("studentId")} placeholder="8 digits, as on LabClassroom" /><small>Must match the member you pick. Accounts are tied to your student ID.</small></label>
+        <label>Student ID<input inputMode="numeric" autoComplete="off" required maxLength={12} value={f.studentId} onChange={set("studentId")} placeholder="8 digits, as on LabClassroom" /><small>Must match the member you pick. Accounts are tied to your student ID.</small></label>
         <label>Which member are you?
           <select required value={f.member} onChange={set("member")}>
             <option value="">Pick your name…</option>
